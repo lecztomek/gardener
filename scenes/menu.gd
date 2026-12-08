@@ -2,7 +2,7 @@ extends Node
 ## Menu główne. W tle ogrodnik sam pielęgnuje rośliny (scena gry w trybie demo).
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const VERSION := "etap 2 · prototyp"
+const VERSION := "etap 2.1 · prototyp"
 
 var _title: Label
 var _how: PanelContainer
@@ -74,8 +74,8 @@ func _ready() -> void:
 
 Ogrodnik sam przechodzi od rośliny do rośliny. Ty decydujesz, ile razy przyciąć.
 
-←  PRZYTNIJ – jedno cięcie (telefon: lewa połowa ekranu)
-→  DALEJ – zatwierdź i idź dalej (telefon: prawa połowa)
+PRZYTNIJ – strzałka w lewo (telefon: lewa połowa ekranu)
+DALEJ – strzałka w prawo (telefon: prawa połowa ekranu)
 
 Każdy gatunek wymaga stałej liczby cięć – nikt Ci jej nie powie, musisz ją zapamiętać. Gdy trafisz, roślina rozkwita. Jedno cięcie za dużo – roślina więdnie.
 

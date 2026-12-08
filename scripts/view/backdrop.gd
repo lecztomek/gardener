@@ -98,6 +98,8 @@ class Layer extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
+		if _tiles.x > _tiles.y:
+			return
 		if kind == "hills":
 			_draw_hill_ground()
 		for i in range(_tiles.x, _tiles.y + 1):

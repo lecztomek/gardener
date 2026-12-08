@@ -60,8 +60,8 @@ var _time_fill: StyleBoxFlat
 var _goal_label: Label
 var _coins_label: Label
 var _combo_label: Label
-var _cut_hint: Label
-var _next_hint: Label
+var _cut_hint: Control
+var _next_hint: Control
 var _menu_btn: Button
 var _overlay: PanelContainer
 var _overlay_title: Label
@@ -108,7 +108,7 @@ func _ready() -> void:
 		return
 	_build_hud()
 	_update_hud()
-	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "←  przytnij          →  dalej"
+	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "Strzałka w LEWO – przytnij\nStrzałka w PRAWO – dalej"
 	_show_overlay("Rzym · Zlecenie 1",
 		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [OBJECTIVE["target"], how], -1)
 
@@ -391,16 +391,19 @@ func _popup(pos: Vector2, text: String, color: Color) -> void:
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_color_override("font_outline_color", Color(0.15, 0.1, 0.05, 0.9))
 	l.add_theme_constant_override("outline_size", 6)
-	l.size = Vector2(320, 34)
-	l.pivot_offset = Vector2(160, 17)
-	l.position = pos + Vector2(-160, -110 - 30 * _popup_stack)
+	l.add_theme_font_size_override("font_size", 30)
+	l.add_theme_constant_override("outline_size", 8)
+	var vw := get_viewport_rect().size.x
+	l.size = Vector2(600, 44)
+	l.pivot_offset = Vector2(300, 22)
+	l.position = Vector2(vw * 0.5 - 300.0, 120.0 + 42.0 * _popup_stack)
 	l.scale = Vector2(0.5, 0.5)
 	_popup_stack += 1
-	fx.add_child(l)
+	_hud_root.add_child(l)
 	var tw := l.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "position:y", l.position.y - 50.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "position:y", l.position.y - 30.0, 1.1).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5).set_delay(0.6)
 	tw.chain().tween_callback(l.queue_free)
 
@@ -474,18 +477,11 @@ func _build_hud() -> void:
 	root.add_child(_menu_btn)
 
 	var touch := _is_touch()
-	_cut_hint = _label(26, Color.WHITE)
-	_cut_hint.text = "PRZYTNIJ" if touch else "←  PRZYTNIJ"
-	_place(_cut_hint, Control.PRESET_BOTTOM_LEFT, 28, -64, 300, -20)
-	_cut_hint.modulate = Color(1, 1, 1, 0.75)
-	_cut_hint.pivot_offset = Vector2(60, 22)
+	_cut_hint = _hint("PRZYTNIJ", true, touch)
+	_place(_cut_hint, Control.PRESET_BOTTOM_LEFT, 28, -70, 300, -16)
 	root.add_child(_cut_hint)
-	_next_hint = _label(26, Color.WHITE)
-	_next_hint.text = "DALEJ" if touch else "DALEJ  →"
-	_next_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_place(_next_hint, Control.PRESET_BOTTOM_RIGHT, -300, -64, -28, -20)
-	_next_hint.modulate = Color(1, 1, 1, 0.75)
-	_next_hint.pivot_offset = Vector2(212, 22)
+	_next_hint = _hint("DALEJ", false, touch)
+	_place(_next_hint, Control.PRESET_BOTTOM_RIGHT, -300, -70, -28, -16)
 	root.add_child(_next_hint)
 
 	_overlay = PanelContainer.new()
@@ -555,6 +551,40 @@ func _update_hud() -> void:
 	_coins_label.text = "Monety: %d" % run.coins
 	_combo_label.visible = run.combo >= 2
 	_combo_label.text = "Combo x%d" % run.combo
+
+
+## Podpowiedź przycisku z narysowaną strzałką (czcionka webowa nie ma znaków strzałek).
+func _hint(text: String, left: bool, touch: bool) -> Control:
+	var box := Control.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.modulate = Color(1, 1, 1, 0.75)
+	box.pivot_offset = Vector2(40, 27) if left else Vector2(232, 27)
+	var l := _label(26, Color.WHITE)
+	l.text = text
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if left:
+		_place(l, Control.PRESET_FULL_RECT, 0 if touch else 58, 0, 0, 0)
+	else:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		_place(l, Control.PRESET_FULL_RECT, 0, 0, 0 if touch else -58, 0)
+	box.add_child(l)
+	if not touch:
+		box.draw.connect(_draw_arrow.bind(box, left))
+	return box
+
+
+func _draw_arrow(c: Control, left: bool) -> void:
+	var cy := c.size.y * 0.5
+	var cx := 22.0 if left else c.size.x - 22.0
+	var d := -1.0 if left else 1.0
+	var pts := PackedVector2Array([
+		Vector2(cx - 14 * d, cy - 5), Vector2(cx + 2 * d, cy - 5), Vector2(cx + 2 * d, cy - 13),
+		Vector2(cx + 18 * d, cy), Vector2(cx + 2 * d, cy + 13), Vector2(cx + 2 * d, cy + 5), Vector2(cx - 14 * d, cy + 5)])
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.15, 0.1, 0.05, 0.55)
+	bg.set_corner_radius_all(10)
+	c.draw_style_box(bg, Rect2(cx - 24, cy - 22, 48, 44))
+	c.draw_colored_polygon(pts, Color.WHITE)
 
 
 func _label(size: int, color: Color) -> Label:
