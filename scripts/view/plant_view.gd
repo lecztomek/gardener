@@ -38,6 +38,10 @@ var _pot_node: Node2D
 var _fx_node: Node2D
 
 
+## Styl doniczki zależny od dzielnicy: terracotta, majolika, cynk, kamień, zielona glazura.
+var pot_style := "terracotta"
+
+
 func setup(p_species: Dictionary, seed_value: int) -> void:
 	species = p_species
 	_foliage = DrawUtil.color_of(species.get("foliage"), Color("#4E9A45"))
@@ -157,14 +161,56 @@ func _draw_pot() -> void:
 	# cień na balkonie + doniczka (zapieczone do tekstury)
 	var ci := _pot_node
 	DrawUtil.ellipse(ci, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
+	var body := POT
+	var rim := POT_RIM
+	match pot_style:
+		"majolica":
+			body = Color("#F3EFE4")
+			rim = Color("#2E5FA8")
+		"zinc":
+			body = Color("#9AA6AD")
+			rim = Color("#7D8990")
+		"stone":
+			body = Color("#E6DFD0")
+			rim = Color("#CFC5B0")
+		"glazed":
+			body = Color("#3E8A6A")
+			rim = Color("#2F6E54")
+	if pot_style == "zinc":
+		# ocynkowane wiadro z uchwytem
+		ci.draw_rect(Rect2(-15, -27, 30, 28), OUTLINE)
+		ci.draw_rect(Rect2(-13.5, -25.5, 27, 25), body)
+		ci.draw_rect(Rect2(-13.5, -25.5, 27, 4), body.lightened(0.2))
+		ci.draw_rect(Rect2(-13.5, -12, 27, 2), body.darkened(0.15))
+		ci.draw_arc(Vector2(0, -24), 10.0, PI, TAU, 12, OUTLINE, 2.0)
+		return
+	if pot_style == "stone":
+		# kamienna waza na nóżce
+		ci.draw_rect(Rect2(-9, -6, 18, 7), OUTLINE)
+		ci.draw_rect(Rect2(-8, -5, 16, 5), rim)
+		DrawUtil.ellipse(ci, Vector2(0, -16), Vector2(18, 12), OUTLINE)
+		DrawUtil.ellipse(ci, Vector2(0, -16), Vector2(16.5, 10.5), body)
+		ci.draw_rect(Rect2(-20, -30, 40, 8), OUTLINE)
+		ci.draw_rect(Rect2(-18.5, -29, 37, 6), rim)
+		DrawUtil.ellipse(ci, Vector2(-6, -19), Vector2(5, 4), body.lightened(0.15))
+		return
 	var pot := PackedVector2Array([Vector2(-15, -24), Vector2(15, -24), Vector2(11, 0), Vector2(-11, 0)])
 	var pot_o := PackedVector2Array([Vector2(-17, -25), Vector2(17, -25), Vector2(13, 1), Vector2(-13, 1)])
 	ci.draw_colored_polygon(pot_o, OUTLINE)
-	ci.draw_colored_polygon(pot, POT)
+	ci.draw_colored_polygon(pot, body)
 	ci.draw_rect(Rect2(-19, -30, 38, 9), OUTLINE)
-	ci.draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
-	ci.draw_rect(Rect2(-13, -22, 4, 18), POT.lightened(0.18))
-	ci.draw_rect(Rect2(6, -22, 5, 20), POT.darkened(0.12))
+	ci.draw_rect(Rect2(-17, -29, 34, 7), rim)
+	if pot_style == "majolica":
+		# niebieski wzór majoliki
+		for k in 3:
+			var c := Vector2(-7 + k * 7, -12)
+			ci.draw_circle(c, 3.2, rim)
+			ci.draw_circle(c, 1.4, body)
+		ci.draw_line(Vector2(-13, -20), Vector2(13, -20), rim, 1.5)
+		ci.draw_line(Vector2(-11, -4), Vector2(11, -4), rim, 1.5)
+		return
+	ci.draw_rect(Rect2(-13, -22, 4, 18), body.lightened(0.18))
+	ci.draw_rect(Rect2(6, -22, 5, 20), body.darkened(0.12))
 
 
 func _refol() -> void:

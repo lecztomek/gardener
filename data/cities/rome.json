@@ -143,7 +143,18 @@
 						150
 					]
 				},
-				"decor": "lights"
+				"decor": "lights",
+				"weather": "clear",
+				"balcony": "curls",
+				"pots": "terracotta",
+				"people": [
+					"girl",
+					"student",
+					"musician",
+					"gent",
+					"tourist",
+					"nonna"
+				]
 			},
 			"new": []
 		},
@@ -167,7 +178,7 @@
 				"max": 18,
 				"perfect_bonus": 1.7
 			},
-			"tint": "#FFFFFF",
+			"tint": "#F2F2F2",
 			"monuments": [
 				"vittoriano",
 				"pantheon",
@@ -200,12 +211,22 @@
 					"VIA DELLA REGINELLA"
 				],
 				"sky": {
-					"top": "#3E9BE6",
-					"bottom": "#D6ECF8"
+					"top": "#8FA6BE",
+					"bottom": "#DDE4EA"
 				},
 				"decor": "ruins",
 				"hero": "vittoriano",
-				"hero_scale": 1.5
+				"hero_scale": 1.5,
+				"weather": "clouds",
+				"balcony": "stone",
+				"pots": "glazed",
+				"people": [
+					"gent",
+					"nonna",
+					"student",
+					"gent",
+					"girl"
+				]
 			},
 			"new": [
 				"cactus"
@@ -270,7 +291,17 @@
 					"bottom": "#FFD08A"
 				},
 				"hero": "colosseum",
-				"hero_scale": 1.9
+				"hero_scale": 1.9,
+				"weather": "clear",
+				"balcony": "painted",
+				"pots": "terracotta",
+				"people": [
+					"tourist",
+					"centurion",
+					"tourist",
+					"girl",
+					"tourist"
+				]
 			},
 			"new": [
 				"hydrangea"
@@ -299,7 +330,7 @@
 				"under_penalty": 1.5,
 				"over_penalty": 2.5
 			},
-			"tint": "#FFEEDD",
+			"tint": "#D8DCE6",
 			"monuments": [
 				"colosseum",
 				"pantheon",
@@ -334,10 +365,20 @@
 					"PIAZZA MADONNA DEI MONTI"
 				],
 				"sky": {
-					"top": "#6AA8D8",
-					"bottom": "#FFD9A8"
+					"top": "#7D8794",
+					"bottom": "#B9C0C8"
 				},
-				"decor": "laundry"
+				"decor": "laundry",
+				"weather": "rain",
+				"balcony": "bars",
+				"pots": "zinc",
+				"people": [
+					"student",
+					"girl",
+					"gent",
+					"nonna",
+					"student"
+				]
 			},
 			"new": [
 				"lemon"
@@ -404,7 +445,18 @@
 					"top": "#55B4EA",
 					"bottom": "#FFF2CC"
 				},
-				"decor": "market"
+				"decor": "market",
+				"weather": "clear",
+				"balcony": "painted",
+				"pots": "majolica",
+				"people": [
+					"nonna",
+					"nonna",
+					"musician",
+					"girl",
+					"gent",
+					"tourist"
+				]
 			},
 			"new": [
 				"sunflower"
@@ -478,7 +530,17 @@
 				},
 				"hero": "navona",
 				"hero_scale": 1.45,
-				"lit": 0.45
+				"lit": 0.45,
+				"weather": "clear",
+				"balcony": "stone",
+				"pots": "majolica",
+				"people": [
+					"tourist",
+					"musician",
+					"girl",
+					"gent",
+					"priest"
+				]
 			},
 			"new": [
 				"bonsai"
@@ -555,7 +617,18 @@
 				},
 				"hero": "st_peters",
 				"hero_scale": 1.75,
-				"lit": 0.75
+				"lit": 0.75,
+				"weather": "stars",
+				"balcony": "stone",
+				"pots": "stone",
+				"people": [
+					"priest",
+					"nun",
+					"tourist",
+					"nun",
+					"priest",
+					"nonna"
+				]
 			},
 			"new": [
 				"olive"

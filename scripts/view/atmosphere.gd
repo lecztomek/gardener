@@ -5,6 +5,7 @@ extends Node2D
 var camera: Camera2D
 var tint_color := Color(1.0, 0.975, 0.93)
 var tint: CanvasModulate
+var weather := "clear"
 
 
 func _ready() -> void:
@@ -15,9 +16,12 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
-	var rays := Rays.new()
-	rays.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.add_child(rays)
+	if weather == "clear":
+		var rays := Rays.new()
+		rays.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(rays)
+	if weather == "rain":
+		layer.add_child(_rain())
 	var motes := Motes.new()
 	motes.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(motes)
@@ -40,6 +44,32 @@ func _ready() -> void:
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(vignette)
+
+
+## Deszcz: smugi kropli w jednym CPUParticles2D (jedno wywołanie rysowania).
+func _rain() -> CPUParticles2D:
+	var img := Image.create(3, 22, false, Image.FORMAT_RGBA8)
+	for y in 22:
+		for x in 3:
+			var a := (1.0 - absf(x - 1.0) * 0.6) * (float(y) / 22.0)
+			img.set_pixel(x, y, Color(0.85, 0.9, 1.0, a * 0.75))
+	var p := CPUParticles2D.new()
+	p.texture = ImageTexture.create_from_image(img)
+	p.amount = 260
+	p.lifetime = 0.9
+	p.preprocess = 1.0
+	p.position = Vector2(700, -40)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(820, 10)
+	p.direction = Vector2(-0.18, 1)
+	p.spread = 2.0
+	p.gravity = Vector2.ZERO
+	p.initial_velocity_min = 850.0
+	p.initial_velocity_max = 1050.0
+	p.particle_flag_align_y = true
+	p.scale_amount_min = 0.8
+	p.scale_amount_max = 1.3
+	return p
 
 
 class Rays extends Control:

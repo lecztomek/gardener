@@ -256,6 +256,16 @@ func _draw_balcony(bl: float, br: float, by: float, trim: Color) -> void:
 	draw_rect(Rect2(bl - 8, by, br - bl + 16, 3), trim.lightened(0.2))
 	for cx3 in [bl + 10.0, (bl + br) * 0.5, br - 10.0]:
 		draw_colored_polygon(PackedVector2Array([Vector2(cx3 - 10, by + 10), Vector2(cx3 + 10, by + 10), Vector2(cx3, by + 26)]), trim.darkened(0.15))
+	match String(b.get("balcony", "curls")):
+		"stone":
+			_balustrade(bl, br, by, trim)
+			return
+		"bars":
+			_bars(bl, br, by, IRON, false)
+			return
+		"painted":
+			_bars(bl, br, by, Color("#2F6B4F"), true)
+			return
 	draw_line(Vector2(bl - 6, by - 36), Vector2(br + 6, by - 36), IRON, 3.0)
 	draw_line(Vector2(bl - 6, by - 6), Vector2(br + 6, by - 6), IRON, 2.0)
 	var px := bl - 4.0
@@ -266,6 +276,47 @@ func _draw_balcony(bl: float, br: float, by: float, trim: Color) -> void:
 			draw_arc(Vector2(px + 5.5, by - 28), 4.0, 0.0, TAU, 10, IRON, 1.5)
 		px += 11.0
 		n += 1
+
+
+## Kamienna balustrada z tralkami (Ghetto, Navona, Watykan).
+func _balustrade(bl: float, br: float, by: float, trim: Color) -> void:
+	var stone := trim.lightened(0.05)
+	var shade := trim.darkened(0.22)
+	draw_rect(Rect2(bl - 8, by - 40, br - bl + 16, 8), stone)
+	draw_rect(Rect2(bl - 8, by - 33, br - bl + 16, 2), shade)
+	draw_rect(Rect2(bl - 8, by - 6, br - bl + 16, 6), stone)
+	var px := bl + 2.0
+	while px <= br - 2.0:
+		DrawUtil.ellipse(self, Vector2(px, by - 14), Vector2(5.5, 8), shade, 10)
+		DrawUtil.ellipse(self, Vector2(px, by - 15), Vector2(4.5, 7), stone, 10)
+		draw_rect(Rect2(px - 2.5, by - 32, 5, 12), stone)
+		draw_rect(Rect2(px + 1, by - 32, 1.5, 12), shade)
+		px += 14.0
+	for cx in [bl - 4.0, br + 4.0]:
+		draw_rect(Rect2(cx - 7, by - 44, 14, 44), stone)
+		draw_rect(Rect2(cx + 3, by - 44, 4, 44), shade)
+
+
+## Proste pręty (Monti) albo malowana na zielono krata z donicami-skrzynkami (Colosseo, Campo).
+func _bars(bl: float, br: float, by: float, col: Color, boxes: bool) -> void:
+	draw_line(Vector2(bl - 6, by - 38), Vector2(br + 6, by - 38), col, 4.0)
+	draw_line(Vector2(bl - 6, by - 4), Vector2(br + 6, by - 4), col, 2.0)
+	var px := bl - 4.0
+	while px <= br + 6.0:
+		draw_line(Vector2(px, by), Vector2(px, by - 38), col, 2.0)
+		px += 8.0 if not boxes else 12.0
+	if boxes:
+		draw_line(Vector2(bl - 6, by - 20), Vector2(br + 6, by - 20), col, 2.0)
+		var r := _decor_rng()
+		var bx := bl + 4.0
+		while bx < br - 60.0:
+			if r.randf() < 0.5:
+				draw_rect(Rect2(bx, by - 50, 50, 12), Color("#8A5A35"))
+				for m in 7:
+					draw_circle(Vector2(bx + 4 + m * 7, by - 52), 4.0, Color("#4E8A3C"))
+					if m % 2 == 0:
+						draw_circle(Vector2(bx + 4 + m * 7, by - 55), 2.6, [Color("#E8423F"), Color("#F5B8C8"), Color("#FFFFFF")][r.randi() % 3])
+			bx += 90.0
 
 
 func _draw_vespa(p: Vector2, c: Color) -> void:
@@ -468,7 +519,7 @@ func _draw_ruins() -> void:
 		draw_rect(Rect2(cx - 17, -hh - 16, 34, 6), shade)
 		if i == 2:
 			# złamany wierzchołek
-			draw_colored_polygon(PackedVector2Array([Vector2(cx - 15, -hh), Vector2(cx + 15, -hh), Vector2(cx + 15, -hh - 8), Vector2(cx + 2, -hh + 6), Vector2(cx - 8, -hh - 10)]), stone)
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 15, -hh), Vector2(cx + 15, -hh), Vector2(cx + 15, -hh - 8), Vector2(cx + 2, -hh - 2), Vector2(cx - 8, -hh - 10)]), stone)
 	# belkowanie nad pierwszymi dwiema kolumnami, odłamane z prawej
 	draw_colored_polygon(PackedVector2Array([Vector2(bx - 26, -266), Vector2(bx + 74, -266), Vector2(bx + 82, -252), Vector2(bx + 70, -240), Vector2(bx - 26, -240)]), stone)
 	draw_line(Vector2(bx - 26, -253), Vector2(bx + 76, -253), shade, 2.0)

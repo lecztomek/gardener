@@ -19,6 +19,8 @@ const RANGE := 1150.0
 var camera: Camera2D
 var front: Node2D  # warstwa przed ogrodnikiem (pojazdy)
 var crowd: Node2D  # pierwszy plan przed pojazdami (przechodnie)
+var kinds: Array = []  # typy przechodniów dzielnicy (puste = domyślne)
+var rain := false
 var _people: Array = []
 var _cars: Array = []
 var _rng := RandomNumberGenerator.new()
@@ -78,7 +80,8 @@ func _set_dir(p: Node2D, dir: float) -> void:
 # ------------------------------------------------------------------ przechodnie
 
 func _make_person(i: int) -> Node2D:
-	var kind: String = KINDS[i % KINDS.size()]
+	var pool: Array = kinds if not kinds.is_empty() else KINDS
+	var kind: String = pool[i % pool.size()]
 	var look := {
 		"kind": kind,
 		"skin": SKINS[_rng.randi() % SKINS.size()],
@@ -88,6 +91,8 @@ func _make_person(i: int) -> Node2D:
 	}
 	if kind == "nonna":
 		look["hair"] = Color("#D9D4CC")
+	look["umbrella"] = rain and kind != "centurion"
+	look["umb"] = CLOTH[_rng.randi() % CLOTH.size()]
 	var root := Node2D.new()
 	var body := Node2D.new()
 	root.add_child(body)
@@ -97,7 +102,7 @@ func _make_person(i: int) -> Node2D:
 		art.look = look
 		art.frame = f
 		var bk := Baked.new()
-		bk.setup(art, Rect2(-40, -110, 80, 116), 1.2)
+		bk.setup(art, Rect2(-40, -126, 80, 132), 1.2)
 		body.add_child(bk)
 		frames.append(bk)
 	var speed := _rng.randf_range(32.0, 55.0) * (0.75 if kind == "nonna" or kind == "priest" else 1.0)
@@ -138,6 +143,9 @@ class Person extends Node2D:
 		var stride := 7.0 if frame == 0 else 1.5
 		DU.ellipse(self, Vector2(0, 0), Vector2(15, 3), Color(0, 0, 0, 0.18))
 		var tall := 1.0
+		if kind == "nun":
+			_el(Vector2(0, -38), Vector2(14, 36), Color("#2B2A33"))
+			_ln(Vector2(-3, -4), Vector2(-3 - stride, -2), 6.0, Color("#2B2A33"))
 		if kind == "girl":
 			tall = 0.92
 		elif kind == "nonna":
@@ -147,7 +155,14 @@ class Person extends Node2D:
 		var head := Vector2(3, -76 * tall)
 		# nogi
 		var pants := cloth2.darkened(0.3) if kind != "priest" else Color("#1E1C22")
-		if kind == "priest":
+		if kind == "nun":
+			pass
+		elif kind == "centurion":
+			_ln(hip + Vector2(-3, 0), Vector2(-stride, -3), 6.0, skin)
+			_ln(hip + Vector2(3, 0), Vector2(stride, -3), 6.0, skin)
+			for k in 2:
+				draw_line(Vector2((-stride if k == 0 else stride), -3), Vector2((-stride if k == 0 else stride), -16), Color("#6B4A2B"), 3.0)
+		elif kind == "priest":
 			_el(Vector2(0, -36), Vector2(13, 34), Color("#1E1C22"))
 			_ln(Vector2(-3, -6), Vector2(-3 - stride, -3), 6.0, Color("#1E1C22"))
 		elif kind == "nonna" or kind == "girl":
@@ -169,6 +184,22 @@ class Person extends Node2D:
 			"priest":
 				_el(Vector2(0, -50), Vector2(11, 14), Color("#1E1C22"))
 				draw_rect(Rect2(-2, -64, 5, 3), Color.WHITE)
+			"nun":
+				_el(Vector2(0, -52), Vector2(11, 13), Color("#2B2A33"))
+			"centurion":
+				# czerwona tunika, zbroja z pasów, peleryna
+				draw_colored_polygon(PackedVector2Array([Vector2(-14, -62), Vector2(-20, -30), Vector2(-6, -30)]), Color("#A8322D"))
+				_el(Vector2(0, -36), Vector2(13, 8), Color("#B8322D"))
+				_el(Vector2(0, -50), Vector2(12, 15), Color("#C9A04F"))
+				for k in 3:
+					draw_line(Vector2(-11, -56 + k * 7), Vector2(11, -56 + k * 7), Color("#8A6A2A"), 1.5)
+			"student":
+				_el(Vector2(0, -48), Vector2(11, 15), cloth)
+				_el(Vector2(-11, -48), Vector2(7, 12), cloth2.darkened(0.2))
+				draw_line(Vector2(-6, -60), Vector2(4, -40), cloth2.darkened(0.4), 2.0)
+			"musician":
+				_el(Vector2(0, -48), Vector2(11, 15), Color("#F4F1E8"))
+				draw_line(Vector2(-9, -60), Vector2(9, -60), Color("#A8322D"), 3.0)
 			"gent":
 				_el(Vector2(0, -48), Vector2(11, 16), Color("#2F3A4A"))
 				draw_colored_polygon(PackedVector2Array([Vector2(-1, -62), Vector2(3, -62), Vector2(1, -48)]), cloth)
@@ -190,6 +221,22 @@ class Person extends Node2D:
 				_el(head + Vector2(0, -12), Vector2(8, 5), Color("#1E1C22"))
 			"gent":
 				_el(head + Vector2(-2, -7), Vector2(10, 5), hair)
+				draw_line(head + Vector2(3, 5), head + Vector2(9, 5), hair, 2.5)
+			"nun":
+				_el(head + Vector2(-3, -2), Vector2(12, 12), Color("#2B2A33"))
+				_el(head + Vector2(2, 0), Vector2(8, 9), Color.WHITE)
+				_o(head + Vector2(3, 1), 7.0, skin)
+				draw_circle(head + Vector2(6, 0), 1.6, Color("#2A1A12"))
+			"centurion":
+				# hełm z czerwonym grzebieniem
+				_el(head + Vector2(0, -6), Vector2(11, 7), Color("#C9A04F"))
+				_el(head + Vector2(-1, -15), Vector2(13, 4), Color("#C8322D"))
+				draw_rect(Rect2(head.x - 10, head.y - 3, 4, 12), Color("#C9A04F"))
+			"student":
+				_el(head + Vector2(-2, -6), Vector2(11, 6), hair)
+			"musician":
+				_el(head + Vector2(0, -8), Vector2(13, 3), Color("#E8C36A"))
+				_el(head + Vector2(0, -11), Vector2(8, 5), Color("#E8C36A"))
 				draw_line(head + Vector2(3, 5), head + Vector2(9, 5), hair, 2.5)
 			_:
 				# turysta: kapelusz z daszkiem i okulary
@@ -218,9 +265,40 @@ class Person extends Node2D:
 			"gent":
 				_ln(sh, hand, 5.0, Color("#2F3A4A"))
 				draw_rect(Rect2(hand + Vector2(-3, -12), Vector2(5, 16)), Color("#EFE8D8"))
+			"centurion":
+				hand = sh + Vector2(12, 6)
+				_ln(sh, hand, 5.0, skin)
+				draw_line(hand + Vector2(0, 24), hand + Vector2(4, -44), Color("#6B4A2B"), 3.0)
+				draw_colored_polygon(PackedVector2Array([hand + Vector2(2, -44), hand + Vector2(8, -44), hand + Vector2(5, -54)]), Color("#C9CED3"))
+			"musician":
+				# akordeon w obu dłoniach
+				hand = sh + Vector2(12, 14)
+				_ln(sh, hand, 5.0, Color("#F4F1E8"))
+				draw_rect(Rect2(Vector2(-2, -56), Vector2(20, 22)), Color("#A8322D"))
+				for k in 4:
+					draw_line(Vector2(3 + k * 4, -56), Vector2(3 + k * 4, -34), Color("#5A1A16"), 1.5)
+				draw_rect(Rect2(Vector2(14, -55), Vector2(5, 20)), Color("#F4F1E8"))
+			"nun":
+				hand = sh + Vector2(10, 12)
+				_ln(sh, hand, 5.0, Color("#2B2A33"))
+				draw_rect(Rect2(hand + Vector2(-2, -4), Vector2(8, 10)), Color("#5A3B24"))
 			_:
 				_ln(sh, hand, 5.0, Color("#1E1C22") if kind == "priest" else cloth)
 		_o(hand, 3.2, skin)
+		if look.get("umbrella", false):
+			var umb: Color = look["umb"]
+			var top := head + Vector2(2, -24)
+			draw_line(top, top + Vector2(0, 30), Color("#3A3330"), 2.0)
+			var pts := PackedVector2Array()
+			for k in 13:
+				var a := PI + PI * float(k) / 12.0
+				pts.append(top + Vector2(cos(a) * 26.0, sin(a) * 14.0 + 4.0))
+			draw_colored_polygon(pts, umb.darkened(0.35))
+			var pts2 := PackedVector2Array()
+			for k in 13:
+				var a := PI + PI * float(k) / 12.0
+				pts2.append(top + Vector2(cos(a) * 24.0, sin(a) * 12.5 + 3.5))
+			draw_colored_polygon(pts2, umb)
 
 
 # ------------------------------------------------------------------ pojazdy

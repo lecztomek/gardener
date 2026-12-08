@@ -37,11 +37,17 @@ func _ready() -> void:
 	sky_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sky_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sky_layer.add_child(sky_rect)
+	var weather := String(city.get("weather", "clear"))
+	if weather == "stars":
+		var stars := Stars.new()
+		stars.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sky_layer.add_child(stars)
 	var sun := Sun.new()
 	var sp: Array = sky.get("sun", [1030, 120])
 	sun.position = Vector2(float(sp[0]), float(sp[1]))
 	if sky.has("sun_col"):
 		sun.modulate = Color(String(sky["sun_col"]))
+	sun.visible = not (weather in ["clouds", "rain"])
 	sky_layer.add_child(sun)
 
 	var haze := bottom
@@ -79,6 +85,27 @@ func _layer(kind: String, k: float, seed_base: int, colors: Dictionary) -> Node2
 
 
 # ------------------------------------------------------------------ słońce
+
+## Gwiazdy o zmierzchu – migoczą przez zmianę przezroczystości całego węzła (bez przerysowania).
+class Stars extends Control:
+	var _t := 0.0
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _process(delta: float) -> void:
+		_t += delta
+		modulate.a = 0.75 + 0.25 * sin(_t * 1.7)
+
+	func _draw() -> void:
+		var r := RandomNumberGenerator.new()
+		r.seed = 5
+		for i in 70:
+			var p := Vector2(r.randf() * size.x, r.randf() * size.y * 0.45)
+			var s := r.randf_range(1.0, 2.6)
+			draw_circle(p, s * 2.2, Color(1, 1, 1, 0.12))
+			draw_circle(p, s, Color(1, 0.98, 0.9, 0.9))
+
 
 class Sun extends Control:
 	var _rays: Node2D
@@ -189,15 +216,16 @@ class Layer extends Node2D:
 
 	# ---------- chmury: puszyste, ciemniejszy spód, jasna czapa
 	func _tile_clouds(r: RandomNumberGenerator, x0: float) -> void:
-		for i in 3:
-			var p := Vector2(x0 + r.randf_range(0, TILE), r.randf_range(-540, -360))
-			var s := r.randf_range(0.8, 1.6)
-			var shade := Color(0.86, 0.88, 0.97, 0.95)
+		var overcast := String(city.get("weather", "")) in ["clouds", "rain"]
+		for i in (8 if overcast else 3):
+			var p := Vector2(x0 + r.randf_range(0, TILE), r.randf_range(-560, -340))
+			var s := r.randf_range(0.8, 1.6) * (1.4 if overcast else 1.0)
+			var shade := Color(0.86, 0.88, 0.97, 0.95) if not overcast else Color(0.62, 0.65, 0.72, 0.95)
 			_e(p + Vector2(0, 12) * s, Vector2(90, 26) * s, shade)
 			for j in 5:
 				var dx := (j - 2) * 30.0 * s
 				var rad := (36.0 - absf(j - 2) * 8.0) * s
-				draw_circle(p + Vector2(dx, -absf(j - 2) * -7.0 * s), rad, Color(1, 1, 1, 0.97))
+				draw_circle(p + Vector2(dx, -absf(j - 2) * -7.0 * s), rad, Color(1, 1, 1, 0.97) if not overcast else Color(0.8, 0.82, 0.87, 0.97))
 			_e(p + Vector2(-20, -18) * s, Vector2(30, 14) * s, Color(1, 1, 1, 0.6))
 
 	# ---------- panorama z zabytkami
@@ -235,21 +263,20 @@ class Layer extends Node2D:
 			return
 		var base: Color = c["base"]
 		var hero := String(city.get("hero", ""))
+		if hero != "":
+			base = base.darkened(0.06)
 		for j in 2:
 			var id := String(list[posmod(tile * 2 + j, list.size())])
 			var px := x0 + 120.0 + j * 800.0
 			var sc := 1.15
 			if hero != "":
 				# dzielnica z wielkim zabytkiem: on dominuje kafel, drugi zabytek mniejszy i dalej
-				if j == 0:
-					id = hero
-					sc = float(city.get("hero_scale", 1.8))
-					px = x0 + 40.0
-				else:
-					if id == hero:
-						id = String(list[posmod(tile * 2 + j + 1, list.size())])
-					px = x0 + 1150.0
-					sc = 0.95
+				if j == 1:
+					continue
+				id = hero
+				sc = float(city.get("hero_scale", 1.8))
+				var hw: float = {"colosseum": 440.0, "st_peters": 340.0, "navona": 600.0, "vittoriano": 300.0, "pantheon": 270.0}.get(hero, 400.0)
+				px = x0 + (TILE - hw * sc) * 0.5
 			# łagodne wzgórze pod zabytkiem
 			if hero != "" and j == 0:
 				pass

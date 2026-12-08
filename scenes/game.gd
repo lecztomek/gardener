@@ -132,6 +132,8 @@ func _ready() -> void:
 	_world.add_child(street)
 	var life := StreetLife.new()
 	life.camera = camera
+	life.kinds = city.get("people", [])
+	life.rain = String(city.get("weather", "")) == "rain"
 	var traffic := Node2D.new()
 	life.front = traffic
 	var crowd := Node2D.new()
@@ -152,6 +154,7 @@ func _ready() -> void:
 	atmosphere.camera = camera
 	if level.has("tint"):
 		atmosphere.tint_color = Color(String(level["tint"]))
+	atmosphere.weather = String(city.get("weather", "clear"))
 	_world.add_child(atmosphere)
 	_world.add_child(camera)
 	camera.make_current()
@@ -256,6 +259,7 @@ func _add_building() -> void:
 			floor_of.append(key)
 			ladder_of.append(lx)
 			var v := PlantView.new()
+			v.pot_style = String(city.get("pots", "terracotta"))
 			v.setup(sp, plants.size() * 7 + rng.randi() % 50)
 			v.position = pos
 			plant_layer.add_child(v)
