@@ -48,10 +48,11 @@ func _ready() -> void:
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
-	_place(box, Control.PRESET_TOP_LEFT, 76, 320, 436, 540)
+	_place(box, Control.PRESET_TOP_LEFT, 76, 300, 436, 640)
 	root.add_child(box)
 	_add_button(box, "GRAJ", Color("#E8573C"), _play)
 	_add_button(box, "JAK GRAĆ", Color("#3E9E5B"), _toggle_how)
+	_add_button(box, Audio.music_label(), Color("#4F7FB8"), _toggle_music)
 
 	var ver := _label(VERSION, 18, Color(1, 1, 1, 0.7), 4)
 	_place(ver, Control.PRESET_BOTTOM_LEFT, 24, -40, 400, -12)
@@ -146,6 +147,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _play() -> void:
 	Audio.play("click", 0.0)
 	get_tree().change_scene_to_file(GAME_SCENE)
+
+
+func _toggle_music() -> void:
+	Audio.toggle_music()
+	_buttons[2].text = Audio.music_label()
 
 
 func _toggle_how() -> void:

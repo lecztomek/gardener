@@ -69,6 +69,7 @@ var _combo_label: Label
 var _cut_hint: Control
 var _next_hint: Control
 var _menu_btn: Button
+var _music_btn: Button
 var _fps_label: Label
 var _overlay: PanelContainer
 var _overlay_title: Label
@@ -221,7 +222,7 @@ func _input(event: InputEvent) -> void:
 		hit = true
 	if not hit:
 		return
-	if _menu_btn.get_global_rect().has_point(pos):
+	if _menu_btn.get_global_rect().has_point(pos) or _music_btn.get_global_rect().has_point(pos):
 		return  # obsłuży sam przycisk
 	if state == State.READY or state == State.FINISHED:
 		_press("any")
@@ -573,7 +574,7 @@ func _build_hud() -> void:
 	root.add_child(_coins_label)
 	_combo_label = _label(30, Color("#FFB347"))
 	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_place(_combo_label, Control.PRESET_TOP_RIGHT, -420, 58, -110, 100)
+	_place(_combo_label, Control.PRESET_TOP_RIGHT, -480, 58, -186, 100)
 	root.add_child(_combo_label)
 
 	_menu_btn = Button.new()
@@ -589,6 +590,16 @@ func _build_hud() -> void:
 	_place(_menu_btn, Control.PRESET_TOP_RIGHT, -96, 16, -20, 64)
 	_menu_btn.pressed.connect(_go_menu)
 	root.add_child(_menu_btn)
+	_music_btn = Button.new()
+	_music_btn.text = Audio.music_label()
+	_music_btn.focus_mode = Control.FOCUS_NONE
+	_music_btn.add_theme_font_size_override("font_size", 17)
+	_music_btn.add_theme_stylebox_override("normal", mb)
+	_music_btn.add_theme_stylebox_override("hover", mb)
+	_music_btn.add_theme_stylebox_override("pressed", mb)
+	_place(_music_btn, Control.PRESET_TOP_RIGHT, -170, 72, -20, 110)
+	_music_btn.pressed.connect(_on_music_pressed)
+	root.add_child(_music_btn)
 
 	_fps_label = _label(16, Color(1, 1, 1, 0.8))
 	_fps_label.add_theme_constant_override("outline_size", 4)
@@ -632,6 +643,11 @@ func _build_hud() -> void:
 	_overlay_body.add_theme_color_override("font_color", Color("#3B2A1A"))
 	_overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_overlay_body)
+
+
+func _on_music_pressed() -> void:
+	Audio.toggle_music()
+	_music_btn.text = Audio.music_label()
 
 
 func _show_overlay(title: String, body: String, stars: int) -> void:

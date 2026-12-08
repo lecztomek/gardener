@@ -4,7 +4,12 @@ extends Node
 const SFX := ["snip", "bloom", "perfect", "error", "damage", "combo", "jump", "land", "climb", "win", "lose", "click"]
 const VOICES := 8
 
+const SETTINGS := "user://settings.cfg"
+
+signal music_changed(on: bool)
+
 var muted := false
+var music_on := true
 var _streams := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -25,6 +30,9 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -10.0
 	add_child(_music)
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS) == OK:
+		music_on = bool(cfg.get_value("audio", "music", true))
 
 
 func play(id: String, pitch_jitter: float = 0.06, volume_db: float = 0.0) -> void:
@@ -49,15 +57,33 @@ func music(id: String) -> void:
 		(s as AudioStreamOggVorbis).loop = true
 	_music.stream = s
 	_music_id = id
-	if not muted:
+	if not muted and music_on:
 		_music.play()
+
+
+## Włącza/wyłącza samą muzykę (efekty zostają). Zapamiętywane między uruchomieniami.
+func toggle_music() -> void:
+	music_on = not music_on
+	if music_on and not muted and _music.stream:
+		_music.play()
+	else:
+		_music.stop()
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS)
+	cfg.set_value("audio", "music", music_on)
+	cfg.save(SETTINGS)
+	music_changed.emit(music_on)
+
+
+func music_label() -> String:
+	return "Muzyka: TAK" if music_on else "Muzyka: NIE"
 
 
 func toggle_mute() -> void:
 	muted = not muted
 	if muted:
 		_music.stop()
-	elif _music.stream:
+	elif _music.stream and music_on:
 		_music.play()
 
 
