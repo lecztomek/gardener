@@ -2,7 +2,8 @@ extends Node
 ## Menu główne. W tle ogrodnik sam pielęgnuje rośliny (scena gry w trybie demo).
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const VERSION := "etap 3.2 · dźwięk i muzyka · M – wycisz"
+const Game = preload("res://scenes/game.gd")
+const VERSION := "etap 3.3 · próbka pixel art · M – wycisz"
 
 var _title: Label
 var _how: PanelContainer
@@ -48,9 +49,10 @@ func _ready() -> void:
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
-	_place(box, Control.PRESET_TOP_LEFT, 76, 300, 436, 640)
+	_place(box, Control.PRESET_TOP_LEFT, 76, 280, 436, 700)
 	root.add_child(box)
-	_add_button(box, "GRAJ", Color("#E8573C"), _play)
+	_add_button(box, "GRAJ", Color("#E8573C"), _play.bind(false))
+	_add_button(box, "GRAJ · PIXEL", Color("#8E5AC8"), _play.bind(true))
 	_add_button(box, "JAK GRAĆ", Color("#3E9E5B"), _toggle_how)
 	_add_button(box, Audio.music_label(), Color("#4F7FB8"), _toggle_music)
 
@@ -93,7 +95,7 @@ Esc / Enter – zamknij"""
 func _add_button(box: VBoxContainer, text: String, color: Color, cb: Callable) -> void:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(360, 82)
+	b.custom_minimum_size = Vector2(360, 76)
 	b.add_theme_font_size_override("font_size", 38)
 	b.add_theme_color_override("font_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", Color.WHITE)
@@ -144,14 +146,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_how()
 
 
-func _play() -> void:
+func _play(pixel: bool) -> void:
 	Audio.play("click", 0.0)
+	Game.pixel_mode = pixel
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _toggle_music() -> void:
 	Audio.toggle_music()
-	_buttons[2].text = Audio.music_label()
+	_buttons[3].text = Audio.music_label()
 
 
 func _toggle_how() -> void:

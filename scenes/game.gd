@@ -24,6 +24,10 @@ const CAM_ZOOM := 1.35
 
 enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }
 
+## Wersja pixel art: świat renderowany w niskiej rozdzielczości i powiększany bez wygładzania.
+static var pixel_mode := false
+const PIXEL_SIZE := Vector2i(426, 240)
+
 @export var demo := false
 
 var balance: Dictionary
@@ -50,6 +54,7 @@ var gardener: GardenerView
 var ambient: Ambient
 var fx: Node2D
 var camera: Camera2D
+var _world: Node
 
 var _cut_timer := 0.0
 var _tween: Tween
@@ -97,26 +102,29 @@ func _ready() -> void:
 	camera.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
+	_world = self
+	if pixel_mode:
+		_world = _make_pixel_viewport()
 	var backdrop := Backdrop.new()
 	backdrop.camera = camera
 	backdrop.city = city
-	add_child(backdrop)
+	_world.add_child(backdrop)
 	street = StreetView.new()
 	street.setup(city)
-	add_child(street)
+	_world.add_child(street)
 	plant_layer = Node2D.new()
-	add_child(plant_layer)
+	_world.add_child(plant_layer)
 	gardener = GardenerView.new()
-	add_child(gardener)
+	_world.add_child(gardener)
 	ambient = Ambient.new()
 	ambient.camera = camera
-	add_child(ambient)
+	_world.add_child(ambient)
 	fx = Node2D.new()
-	add_child(fx)
+	_world.add_child(fx)
 	var atmosphere := Atmosphere.new()
 	atmosphere.camera = camera
-	add_child(atmosphere)
-	add_child(camera)
+	_world.add_child(atmosphere)
+	_world.add_child(camera)
 	camera.make_current()
 
 	_ensure_lookahead()
@@ -133,6 +141,29 @@ func _ready() -> void:
 	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "Strzałka w LEWO – przytnij\nStrzałka w PRAWO – dalej"
 	_show_overlay("%s · %s" % [city.get("name", ""), city.get("district", "")],
 		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [run.objective_target(), how], -1)
+
+
+func _make_pixel_viewport() -> SubViewport:
+	var sv := SubViewport.new()
+	sv.size = PIXEL_SIZE
+	sv.size_2d_override = Vector2i(1280, 720)
+	sv.size_2d_override_stretch = true
+	sv.snap_2d_transforms_to_pixel = true
+	sv.snap_2d_vertices_to_pixel = true
+	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	add_child(sv)
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	var view := TextureRect.new()
+	view.texture = sv.get_texture()
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	view.stretch_mode = TextureRect.STRETCH_SCALE
+	view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(view)
+	return sv
 
 
 func _is_touch() -> bool:
