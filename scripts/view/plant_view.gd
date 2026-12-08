@@ -5,6 +5,7 @@ extends Node2D
 ## Wygląd NIE zdradza, ile cięć potrzeba – każdy egzemplarz gatunku startuje tak samo.
 
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const Baked = preload("res://scripts/view/baked.gd")
 const POT := Color("#C8693E")
 const POT_RIM := Color("#A9532F")
 const DEAD := Color("#8A6B3F")
@@ -32,6 +33,7 @@ var _flower := Color.RED
 
 var _glow_node: Node2D
 var _fol_node: Node2D
+var _fol_bake
 var _fx_node: Node2D
 
 
@@ -48,10 +50,13 @@ func _ready() -> void:
 	_glow_node.draw.connect(_draw_glow)
 	_glow_node.modulate.a = 0.0
 	add_child(_glow_node)
+	# liście rysowane raz do tekstury (przerysowanie tylko przy zmianie wyglądu)
 	_fol_node = Node2D.new()
-	_fol_node.position = Vector2(0, -27)
 	_fol_node.draw.connect(_draw_foliage)
-	add_child(_fol_node)
+	_fol_bake = Baked.new()
+	_fol_bake.setup(_fol_node, Rect2(-64, -118, 128, 140), 1.3)
+	_fol_bake.position = Vector2(0, -27)
+	add_child(_fol_bake)
 	_fx_node = Node2D.new()
 	_fx_node.draw.connect(_draw_fx)
 	add_child(_fx_node)
@@ -66,7 +71,7 @@ func on_cut() -> void:
 			"v": Vector2(randf_range(-90, 90), randf_range(-160, -60)),
 			"r": randf() * TAU, "w": randf_range(-8, 8), "life": 1.0, "petal": false,
 		})
-	_fol_node.queue_redraw()
+	_refol()
 
 
 func set_bloomed() -> void:
@@ -87,7 +92,7 @@ func set_damaged() -> void:
 			"v": Vector2(randf_range(-70, 70), randf_range(-120, -30)),
 			"r": randf() * TAU, "w": randf_range(-10, 10), "life": 1.3, "petal": true,
 		})
-	_fol_node.queue_redraw()
+	_refol()
 
 
 func on_confirmed(ok: bool) -> void:
@@ -111,7 +116,7 @@ func _process(delta: float) -> void:
 	_pop = move_toward(_pop, 0.0, delta * 2.5)
 	_bloom_k = move_toward(_bloom_k, 1.0 if bloomed else 0.0, delta * 4.0)
 	if absf(_bloom_k - _drawn_bloom_k) > 0.001:
-		_fol_node.queue_redraw()
+		_refol()
 	if not bloomed:
 		_glow = move_toward(_glow, 0.0, delta * 2.0)
 
@@ -122,9 +127,9 @@ func _process(delta: float) -> void:
 		sway = 0.12 + sin(_t * 1.2 + _phase) * 0.02
 	var sq := 1.0 + _squash * 0.14
 	var pop := 1.0 + sin(_pop * PI) * 0.22 * _pop
-	_fol_node.position = Vector2(0, -27 - sin(_hop * PI) * 8.0)
-	_fol_node.rotation = sway
-	_fol_node.scale = Vector2(trim * sq * pop, trim / sq * pop)
+	_fol_bake.position = Vector2(0, -27 - sin(_hop * PI) * 8.0)
+	_fol_bake.rotation = sway
+	_fol_bake.scale = Vector2(trim * sq * pop, trim / sq * pop)
 	_glow_node.modulate.a = (0.75 + 0.25 * sin(_t * 6.0)) if bloomed else _glow
 
 	if not _leaves.is_empty() or not _sparkles.is_empty():
@@ -153,6 +158,11 @@ func _draw() -> void:
 	draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
 	draw_rect(Rect2(-13, -22, 4, 18), POT.lightened(0.18))
 	draw_rect(Rect2(6, -22, 5, 20), POT.darkened(0.12))
+
+
+func _refol() -> void:
+	_fol_node.queue_redraw()
+	_fol_bake.rebake()
 
 
 func _draw_glow() -> void:

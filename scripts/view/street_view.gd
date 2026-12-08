@@ -4,6 +4,8 @@ extends Node2D
 
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 const BuildingView = preload("res://scripts/view/building_view.gd")
+const Baked = preload("res://scripts/view/baked.gd")
+const BAKE_SCALE := 1.1
 const FLOOR_H := 110.0
 
 var city: Dictionary = {}
@@ -62,8 +64,8 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 		"floors": {},
 		"seed": rng.randi(),
 		"lamp_x": NAN,
-		"ground_l": x - 1500.0,
-		"ground_r": x + w + 1500.0,
+		"ground_l": x - 700.0,
+		"ground_r": x + w + 130.0,
 	}
 	# poziomy, po których chodzi ogrodnik: ulica, balkony, płaski dach
 	var floors: Dictionary = b["floors"]
@@ -98,7 +100,19 @@ func _spawn_view(b: Dictionary) -> Node:
 	var v := BuildingView.new()
 	v.b = b
 	v.pal = _pal
-	return v
+	var gl := float(b["ground_l"])
+	var gr := float(b["ground_r"])
+	var rect := Rect2(gl, -float(b["h"]) - 170.0, gr - gl, float(b["h"]) + 170.0 + 300.0)
+	var baked := Baked.new()
+	baked.setup(v, rect, BAKE_SCALE)
+	# głębszy grunt pod spodem (poza zapieczonym obszarem) – jeden prostokąt
+	var deep := ColorRect.new()
+	deep.color = _pal["ground"]
+	deep.position = Vector2(gl, 298.0)
+	deep.size = Vector2(gr - gl, 400.0)
+	deep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	baked.add_child(deep)
+	return baked
 
 
 func _spawn_ladder(lx: float, top: float, bottom: float) -> Node:
