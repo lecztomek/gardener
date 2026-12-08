@@ -34,6 +34,7 @@ var _flower := Color.RED
 var _glow_node: Node2D
 var _fol_node: Node2D
 var _fol_bake
+var _pot_node: Node2D
 var _fx_node: Node2D
 
 
@@ -50,6 +51,11 @@ func _ready() -> void:
 	_glow_node.draw.connect(_draw_glow)
 	_glow_node.modulate.a = 0.0
 	add_child(_glow_node)
+	_pot_node = Node2D.new()
+	_pot_node.draw.connect(_draw_pot)
+	var pot_bake = Baked.new()
+	pot_bake.setup(_pot_node, Rect2(-24, -34, 48, 40), 1.3)
+	add_child(pot_bake)
 	# liście rysowane raz do tekstury (przerysowanie tylko przy zmianie wyglądu)
 	_fol_node = Node2D.new()
 	_fol_node.draw.connect(_draw_foliage)
@@ -147,17 +153,18 @@ func _process(delta: float) -> void:
 		_fx_node.queue_redraw()
 
 
-func _draw() -> void:
-	# cień na balkonie + doniczka (rysowane raz)
-	DrawUtil.ellipse(self, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
+func _draw_pot() -> void:
+	# cień na balkonie + doniczka (zapieczone do tekstury)
+	var ci := _pot_node
+	DrawUtil.ellipse(ci, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
 	var pot := PackedVector2Array([Vector2(-15, -24), Vector2(15, -24), Vector2(11, 0), Vector2(-11, 0)])
 	var pot_o := PackedVector2Array([Vector2(-17, -25), Vector2(17, -25), Vector2(13, 1), Vector2(-13, 1)])
-	draw_colored_polygon(pot_o, OUTLINE)
-	draw_colored_polygon(pot, POT)
-	draw_rect(Rect2(-19, -30, 38, 9), OUTLINE)
-	draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
-	draw_rect(Rect2(-13, -22, 4, 18), POT.lightened(0.18))
-	draw_rect(Rect2(6, -22, 5, 20), POT.darkened(0.12))
+	ci.draw_colored_polygon(pot_o, OUTLINE)
+	ci.draw_colored_polygon(pot, POT)
+	ci.draw_rect(Rect2(-19, -30, 38, 9), OUTLINE)
+	ci.draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
+	ci.draw_rect(Rect2(-13, -22, 4, 18), POT.lightened(0.18))
+	ci.draw_rect(Rect2(6, -22, 5, 20), POT.darkened(0.12))
 
 
 func _refol() -> void:

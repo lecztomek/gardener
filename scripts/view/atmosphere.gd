@@ -84,11 +84,30 @@ class Motes extends Control:
 			m["p"] = p
 		queue_redraw()
 
+	var _dot: Texture2D
+
+	## Jedna miękka tekstura kropki dla wszystkich pyłków – rysowane jako prostokąty z teksturą,
+	## które silnik łączy w jedno wywołanie rysowania.
+	func _ready() -> void:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 0.97, 0.82, 1.0))
+		g.add_point(0.35, Color(1, 0.96, 0.78, 0.9))
+		g.add_point(0.5, Color(1, 0.95, 0.7, 0.22))
+		g.set_color(g.get_point_count() - 1, Color(1, 0.95, 0.7, 0.0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 32
+		t.height = 32
+		_dot = t
+
 	func _draw() -> void:
 		for m in _m:
 			var a := 0.35 + 0.25 * sin(Time.get_ticks_msec() * 0.002 + float(m["ph"]))
-			draw_circle(m["p"], float(m["r"]) * 2.2, Color(1, 0.95, 0.7, a * 0.25))
-			draw_circle(m["p"], float(m["r"]), Color(1, 0.97, 0.8, a))
+			var r := float(m["r"]) * 2.2
+			draw_texture_rect(_dot, Rect2(m["p"] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, a))
 
 
 ## Pierwszy plan: ciemne sylwetki słupków i kawiarnianych krzeseł na samym dole kadru.
