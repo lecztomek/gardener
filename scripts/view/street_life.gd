@@ -26,7 +26,7 @@ func _ready() -> void:
 		var p := _make_person(i)
 		p.position = Vector2(cx + _rng.randf_range(-RANGE * 0.8, RANGE * 0.8), _rng.randf_range(4.0, 12.0))
 		_people.append(p)
-	for i in 2:
+	for i in 3:
 		var c := _make_vehicle(i)
 		_cars.append(c)
 		_respawn_vehicle(c, cx, true)
