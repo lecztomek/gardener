@@ -12,6 +12,7 @@ const Backdrop = preload("res://scripts/view/backdrop.gd")
 const Ambient = preload("res://scripts/view/ambient.gd")
 const Atmosphere = preload("res://scripts/view/atmosphere.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const StreetLife = preload("res://scripts/view/street_life.gd")
 
 const MENU_SCENE := "res://scenes/menu.tscn"
 const LEVEL_RANK := {"street": 0, "b1": 1, "b2": 2, "roof": 3}
@@ -110,10 +111,16 @@ func _ready() -> void:
 	street = StreetView.new()
 	street.setup(city)
 	_world.add_child(street)
+	var life := StreetLife.new()
+	life.camera = camera
+	var traffic := Node2D.new()
+	life.front = traffic
+	_world.add_child(life)
 	plant_layer = Node2D.new()
 	_world.add_child(plant_layer)
 	gardener = GardenerView.new()
 	_world.add_child(gardener)
+	_world.add_child(traffic)
 	ambient = Ambient.new()
 	ambient.camera = camera
 	_world.add_child(ambient)

@@ -1,0 +1,295 @@
+extends Node2D
+## Życie ulicy: przechodnie na chodniku i pojazdy na bruku.
+## Każda postać/pojazd to zapieczone klatki (1 wywołanie rysowania), animacja = podmiana klatek + transformacje.
+
+const Baked = preload("res://scripts/view/baked.gd")
+const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const KINDS := ["tourist", "nonna", "girl", "priest", "gent", "tourist", "girl"]
+const SKINS := [Color("#F2C29B"), Color("#E0A57E"), Color("#C68863"), Color("#8D5A3B"), Color("#F5D0B0")]
+const CLOTH := [Color("#E8573C"), Color("#3E7BB8"), Color("#F2B33D"), Color("#6AA35B"), Color("#B85C9E"), Color("#F4F1E8"), Color("#2F4858")]
+const HAIRS := [Color("#2B1B14"), Color("#6B4A33"), Color("#C9A04F"), Color("#9A928A"), Color("#1E1A18")]
+const CARS := [Color("#9ED3C6"), Color("#F2E8D5"), Color("#E8423F"), Color("#F2C14E"), Color("#7FB3E0")]
+const PEOPLE := 7
+const RANGE := 1150.0
+
+var camera: Camera2D
+var front: Node2D  # warstwa przed ogrodnikiem (pojazdy)
+var _people: Array = []
+var _cars: Array = []
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	var cx := _cam_x()
+	for i in PEOPLE:
+		var p := _make_person(i)
+		p.position = Vector2(cx + _rng.randf_range(-RANGE * 0.8, RANGE * 0.8), _rng.randf_range(4.0, 12.0))
+		_people.append(p)
+	for i in 2:
+		var c := _make_vehicle(i)
+		_cars.append(c)
+		_respawn_vehicle(c, cx, true)
+
+
+func _cam_x() -> float:
+	return camera.get_screen_center_position().x if camera and camera.is_inside_tree() else 0.0
+
+
+func _process(delta: float) -> void:
+	var cx := _cam_x()
+	for p in _people:
+		var d: Dictionary = p.get_meta("d")
+		d["t"] = float(d["t"]) + delta
+		p.position.x += float(d["v"]) * delta
+		var step := int(float(d["t"]) * float(d["rate"])) % 2
+		(d["a"] as Node2D).visible = step == 0
+		(d["b"] as Node2D).visible = step == 1
+		(d["body"] as Node2D).position.y = -absf(sin(float(d["t"]) * float(d["rate"]) * PI)) * 2.0
+		if absf(p.position.x - cx) > RANGE:
+			# wraca z drugiej strony kadru, idzie w losową stronę
+			var side := -signf(p.position.x - cx)
+			p.position.x = cx + side * (RANGE - 20.0)
+			var dir := -side if _rng.randf() < 0.7 else side
+			_set_dir(p, dir)
+	for c in _cars:
+		var d: Dictionary = c.get_meta("d")
+		d["t"] = float(d["t"]) + delta
+		c.position.x += float(d["v"]) * delta
+		(d["body"] as Node2D).position.y = sin(float(d["t"]) * 18.0) * 0.8
+		if absf(c.position.x - cx) > RANGE + 400.0:
+			_respawn_vehicle(c, cx, false)
+
+
+func _set_dir(p: Node2D, dir: float) -> void:
+	var d: Dictionary = p.get_meta("d")
+	d["v"] = absf(float(d["v"])) * dir
+	p.scale.x = dir
+
+
+# ------------------------------------------------------------------ przechodnie
+
+func _make_person(i: int) -> Node2D:
+	var kind: String = KINDS[i % KINDS.size()]
+	var look := {
+		"kind": kind,
+		"skin": SKINS[_rng.randi() % SKINS.size()],
+		"cloth": CLOTH[_rng.randi() % CLOTH.size()],
+		"cloth2": CLOTH[_rng.randi() % CLOTH.size()],
+		"hair": HAIRS[_rng.randi() % HAIRS.size()],
+	}
+	if kind == "nonna":
+		look["hair"] = Color("#D9D4CC")
+	var root := Node2D.new()
+	var body := Node2D.new()
+	root.add_child(body)
+	var frames := []
+	for f in 2:
+		var art := Person.new()
+		art.look = look
+		art.frame = f
+		var bk := Baked.new()
+		bk.setup(art, Rect2(-40, -110, 80, 116), 1.2)
+		body.add_child(bk)
+		frames.append(bk)
+	var speed := _rng.randf_range(32.0, 55.0) * (0.75 if kind == "nonna" or kind == "priest" else 1.0)
+	root.set_meta("d", {"t": _rng.randf() * 2.0, "v": speed, "rate": speed / 14.0, "a": frames[0], "b": frames[1], "body": body})
+	_set_dir(root, 1.0 if _rng.randf() < 0.5 else -1.0)
+	add_child(root)
+	return root
+
+
+class Person extends Node2D:
+	const DU = preload("res://scripts/view/draw_util.gd")
+	var look: Dictionary
+	var frame := 0
+
+	func _o(c: Vector2, r: float, col: Color) -> void:
+		draw_circle(c, r + 1.4, col.darkened(0.45))
+		draw_circle(c, r, col)
+
+	func _ln(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+		draw_line(a, b, col.darkened(0.45), w + 2.8)
+		draw_circle(a, w * 0.5 + 1.4, col.darkened(0.45))
+		draw_circle(b, w * 0.5 + 1.4, col.darkened(0.45))
+		draw_line(a, b, col, w)
+		draw_circle(a, w * 0.5, col)
+		draw_circle(b, w * 0.5, col)
+
+	func _el(c: Vector2, r: Vector2, col: Color) -> void:
+		DU.ellipse(self, c, r + Vector2(1.4, 1.4), col.darkened(0.45), 16)
+		DU.ellipse(self, c, r, col, 16)
+
+	func _draw() -> void:
+		var kind: String = look["kind"]
+		var skin: Color = look["skin"]
+		var cloth: Color = look["cloth"]
+		var cloth2: Color = look["cloth2"]
+		var hair: Color = look["hair"]
+		var stride := 7.0 if frame == 0 else 1.5
+		DU.ellipse(self, Vector2(0, 0), Vector2(15, 3), Color(0, 0, 0, 0.18))
+		var tall := 1.0
+		if kind == "girl":
+			tall = 0.92
+		elif kind == "nonna":
+			tall = 0.88
+		var hip := Vector2(0, -34 * tall)
+		var shoulder_y := -62.0 * tall
+		var head := Vector2(3, -76 * tall)
+		# nogi
+		var pants := cloth2.darkened(0.3) if kind != "priest" else Color("#1E1C22")
+		if kind == "priest":
+			_el(Vector2(0, -36), Vector2(13, 34), Color("#1E1C22"))
+			_ln(Vector2(-3, -6), Vector2(-3 - stride, -3), 6.0, Color("#1E1C22"))
+		elif kind == "nonna" or kind == "girl":
+			_ln(hip + Vector2(-3, 8), Vector2(-stride, -3), 5.0, skin.darkened(0.05) if kind == "girl" else Color("#C9B9A6"))
+			_ln(hip + Vector2(3, 8), Vector2(stride, -3), 5.0, skin.darkened(0.05) if kind == "girl" else Color("#C9B9A6"))
+		else:
+			_ln(hip + Vector2(-3, 0), Vector2(-stride, -3), 7.0, pants)
+			_ln(hip + Vector2(3, 0), Vector2(stride, -3), 7.0, pants)
+		DU.ellipse(self, Vector2(-stride + 2, -2), Vector2(6, 3), Color("#3A2A22"), 10)
+		DU.ellipse(self, Vector2(stride + 2, -2), Vector2(6, 3), Color("#3A2A22"), 10)
+		# tułów
+		match kind:
+			"nonna":
+				_el(Vector2(0, -42), Vector2(15, 18), cloth)
+				DU.ellipse(self, Vector2(0, -50), Vector2(10, 5), cloth2.lightened(0.3), 12)
+			"girl":
+				draw_colored_polygon(PackedVector2Array([Vector2(-6, -58), Vector2(7, -58), Vector2(15, -26), Vector2(-14, -26)]), cloth.darkened(0.45))
+				draw_colored_polygon(PackedVector2Array([Vector2(-5, -57), Vector2(6, -57), Vector2(13.5, -27), Vector2(-12.5, -27)]), cloth)
+			"priest":
+				_el(Vector2(0, -50), Vector2(11, 14), Color("#1E1C22"))
+				draw_rect(Rect2(-2, -64, 5, 3), Color.WHITE)
+			"gent":
+				_el(Vector2(0, -48), Vector2(11, 16), Color("#2F3A4A"))
+				draw_colored_polygon(PackedVector2Array([Vector2(-1, -62), Vector2(3, -62), Vector2(1, -48)]), cloth)
+			_:
+				_el(Vector2(0, -48), Vector2(11, 15), cloth)
+		# głowa
+		_o(head, 10.0, skin)
+		draw_circle(head + Vector2(5, -1), 1.6, Color("#2A1A12"))
+		draw_circle(head + Vector2(9, 2), 2.4, skin.darkened(0.08))
+		match kind:
+			"nonna":
+				_o(head + Vector2(-4, -7), 7.0, hair)
+				_o(head + Vector2(-9, -2), 4.5, hair)
+			"girl":
+				_el(head + Vector2(-3, -6), Vector2(10, 6), hair)
+				_el(head + Vector2(-8, 4), Vector2(4, 10), hair)
+			"priest":
+				_el(head + Vector2(0, -8), Vector2(15, 3.5), Color("#1E1C22"))
+				_el(head + Vector2(0, -12), Vector2(8, 5), Color("#1E1C22"))
+			"gent":
+				_el(head + Vector2(-2, -7), Vector2(10, 5), hair)
+				draw_line(head + Vector2(3, 5), head + Vector2(9, 5), hair, 2.5)
+			_:
+				# turysta: kapelusz z daszkiem i okulary
+				_el(head + Vector2(0, -7), Vector2(10, 6), cloth2)
+				draw_line(head + Vector2(4, -6), head + Vector2(15, -5), cloth2.darkened(0.2), 3.0)
+				draw_line(head + Vector2(2, -1), head + Vector2(9, -1), Color("#1E1A18"), 2.5)
+		# ręka i rekwizyt
+		var sh := Vector2(2, shoulder_y + 4)
+		var hand := sh + Vector2(6 - stride * 0.6, 22)
+		match kind:
+			"tourist":
+				hand = sh + Vector2(12, 10)
+				_ln(sh, hand, 5.0, cloth)
+				draw_rect(Rect2(hand + Vector2(-2, -6), Vector2(12, 8)), Color("#2B2B2B"))
+				draw_circle(hand + Vector2(9, -2), 3.0, Color("#8FB8D8"))
+			"nonna":
+				_ln(sh, hand, 5.0, cloth)
+				_el(hand + Vector2(1, 9), Vector2(8, 9), Color("#D9B26A"))
+				draw_circle(hand + Vector2(-3, 1), 3.0, Color("#6AA35B"))
+				draw_circle(hand + Vector2(4, 0), 2.5, Color("#E8423F"))
+			"girl":
+				hand = sh + Vector2(10, 8)
+				_ln(sh, hand, 4.5, skin)
+				draw_colored_polygon(PackedVector2Array([hand + Vector2(-3, -2), hand + Vector2(3, -2), hand + Vector2(0, 8)]), Color("#D9A35B"))
+				_o(hand + Vector2(0, -5), 4.0, Color("#F5B8C8"))
+			"gent":
+				_ln(sh, hand, 5.0, Color("#2F3A4A"))
+				draw_rect(Rect2(hand + Vector2(-3, -12), Vector2(5, 16)), Color("#EFE8D8"))
+			_:
+				_ln(sh, hand, 5.0, Color("#1E1C22") if kind == "priest" else cloth)
+		_o(hand, 3.2, skin)
+
+
+# ------------------------------------------------------------------ pojazdy
+
+func _make_vehicle(i: int) -> Node2D:
+	var root := Node2D.new()
+	var body := Node2D.new()
+	root.add_child(body)
+	var art := Vehicle.new()
+	art.scooter = i % 2 == 1
+	art.col = CARS[_rng.randi() % CARS.size()]
+	art.skin = SKINS[_rng.randi() % SKINS.size()]
+	var bk := Baked.new()
+	bk.setup(art, Rect2(-90, -110, 180, 120), 1.1)
+	body.add_child(bk)
+	root.set_meta("d", {"t": 0.0, "v": 0.0, "body": body})
+	(front if front else self).add_child(root)
+	return root
+
+
+func _respawn_vehicle(c: Node2D, cx: float, first: bool) -> void:
+	var d: Dictionary = c.get_meta("d")
+	var dir := 1.0 if _rng.randf() < 0.5 else -1.0
+	var gap := _rng.randf_range(0.0, 900.0)
+	c.position = Vector2(cx - dir * (RANGE + 300.0 + gap) + (_rng.randf_range(-600, 600) if first else 0.0), 78.0 if dir > 0 else 64.0)
+	d["v"] = dir * _rng.randf_range(220.0, 340.0)
+	c.scale.x = dir
+
+
+class Vehicle extends Node2D:
+	const DU = preload("res://scripts/view/draw_util.gd")
+	var scooter := false
+	var col := Color.RED
+	var skin := Color.BISQUE
+
+	func _wheel(p: Vector2, r: float) -> void:
+		draw_circle(p, r + 1.5, Color("#14100E"))
+		draw_circle(p, r, Color("#2A2422"))
+		draw_circle(p, r * 0.45, Color("#C9CED3"))
+
+	func _draw() -> void:
+		var line := col.darkened(0.45)
+		DU.ellipse(self, Vector2(0, 0), Vector2(60 if not scooter else 34, 4), Color(0, 0, 0, 0.2))
+		if scooter:
+			# skuter z kierowcą w kasku
+			DU.ellipse(self, Vector2(-8, -20), Vector2(24, 12), line, 16)
+			DU.ellipse(self, Vector2(-8, -20), Vector2(22.5, 10.5), col, 16)
+			draw_colored_polygon(PackedVector2Array([Vector2(14, -14), Vector2(24, -14), Vector2(20, -44), Vector2(14, -44)]), col)
+			draw_line(Vector2(12, -46), Vector2(26, -48), Color("#333333"), 3.0)
+			DU.ellipse(self, Vector2(-10, -32), Vector2(13, 4), Color("#5A3B24"), 12)
+			draw_line(Vector2(-6, -34), Vector2(4, -58), Color("#2F4858"), 9.0)
+			draw_line(Vector2(0, -52), Vector2(18, -46), skin, 4.0)
+			draw_circle(Vector2(6, -66), 9.5, line)
+			draw_circle(Vector2(6, -66), 8.5, Color("#F4F1E8"))
+			draw_rect(Rect2(8, -68, 7, 5), Color("#2B2B2B"))
+			_wheel(Vector2(-22, -7), 7.0)
+			_wheel(Vector2(19, -7), 7.0)
+			return
+		# małe, okrągłe włoskie autko
+		var body := PackedVector2Array()
+		for i in 25:
+			var a := PI + PI * float(i) / 24.0
+			body.append(Vector2(cos(a) * 56.0, -18.0 + sin(a) * 34.0))
+		body.append(Vector2(58, -10))
+		body.append(Vector2(-58, -10))
+		var outline := PackedVector2Array()
+		for p in body:
+			outline.append(p * 1.035 + Vector2(0, 0.5))
+		draw_colored_polygon(outline, line)
+		draw_colored_polygon(body, col)
+		# szyby i kierowca
+		draw_colored_polygon(PackedVector2Array([Vector2(-30, -26), Vector2(-24, -44), Vector2(-4, -48), Vector2(-4, -26)]), Color("#BFE0F0"))
+		draw_colored_polygon(PackedVector2Array([Vector2(2, -26), Vector2(2, -48), Vector2(20, -44), Vector2(32, -26)]), Color("#BFE0F0"))
+		draw_circle(Vector2(12, -36), 7.0, skin)
+		draw_rect(Rect2(6, -46, 12, 5), Color("#2B1B14"))
+		draw_line(Vector2(-58, -12), Vector2(58, -12), Color("#C9CED3"), 4.0)
+		draw_circle(Vector2(52, -20), 4.0, Color("#FFF3C4"))
+		draw_rect(Rect2(-56, -22, 5, 5), Color("#E8423F"))
+		draw_line(Vector2(0, -26), Vector2(0, -12), line, 1.5)
+		_wheel(Vector2(-34, -8), 10.0)
+		_wheel(Vector2(34, -8), 10.0)
