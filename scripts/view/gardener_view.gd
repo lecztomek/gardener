@@ -50,182 +50,204 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-const INK := Color("#2A1A12")
+const INK := Color("#3A2418")
 const MOUSTACHE := Color("#F4F0E8")
 const HAIR := Color("#D9D4CC")
 const TROUSERS := Color("#6B5A4A")
 const SCARF := Color("#E3A82B")
-const OUT := 2.5
-
-var _parts: Array = []
+const LINE := 1.6
 
 
+## Kształty z cienkim konturem w ciemniejszym odcieniu własnego koloru.
 func _c(c: Vector2, r: float, col: Color) -> void:
-	_parts.append(["c", c, r, col])
-
-
-func _l(a: Vector2, b: Vector2, w: float, col: Color) -> void:
-	_parts.append(["l", a, b, w, col])
+	draw_circle(c, r + LINE, col.darkened(0.45))
+	draw_circle(c, r, col)
 
 
 func _e(c: Vector2, r: Vector2, col: Color) -> void:
-	_parts.append(["e", c, r, col])
+	DrawUtil.ellipse(self, c, r + Vector2(LINE, LINE), col.darkened(0.45), 18)
+	DrawUtil.ellipse(self, c, r, col, 18)
 
 
-func _r(rect: Rect2, col: Color) -> void:
-	_parts.append(["r", rect, col])
+func _l(a: Vector2, b: Vector2, w: float, col: Color) -> void:
+	var d := col.darkened(0.45)
+	draw_line(a, b, d, w + LINE * 2.0)
+	draw_circle(a, w * 0.5 + LINE, d)
+	draw_circle(b, w * 0.5 + LINE, d)
+	draw_line(a, b, col, w)
+	draw_circle(a, w * 0.5, col)
+	draw_circle(b, w * 0.5, col)
 
 
 func _p(pts: PackedVector2Array, col: Color) -> void:
-	_parts.append(["p", pts, col])
+	var cl := pts.duplicate()
+	cl.append(pts[0])
+	draw_colored_polygon(pts, col)
+	draw_polyline(cl, col.darkened(0.45), LINE, true)
 
 
-func _flush() -> void:
-	for pass_i in 2:
-		var o := OUT if pass_i == 0 else 0.0
-		for q in _parts:
-			var col: Color = INK if pass_i == 0 else q[-1]
-			match q[0]:
-				"c": draw_circle(q[1], q[2] + o, col)
-				"l":
-					draw_line(q[1], q[2], col, q[3] + o * 2.0)
-					if pass_i == 0:
-						draw_circle(q[1], q[3] * 0.5 + o, col)
-						draw_circle(q[2], q[3] * 0.5 + o, col)
-					else:
-						draw_circle(q[1], q[3] * 0.5, col)
-						draw_circle(q[2], q[3] * 0.5, col)
-				"e": DrawUtil.ellipse(self, q[1], q[2] + Vector2(o, o), col, 18)
-				"r": draw_rect((q[1] as Rect2).grow(o), col)
-				"p":
-					if pass_i == 0:
-						var pts: PackedVector2Array = q[1]
-						var cl := pts.duplicate()
-						cl.append(pts[0])
-						draw_polyline(cl, col, o * 2.0, true)
-					draw_colored_polygon(q[1], col)
-	_parts.clear()
+## Ręka z łokciem (proste IK): ramię -> łokieć -> dłoń.
+func _arm(shoulder: Vector2, hand: Vector2, bend: float, col: Color) -> void:
+	var mid := (shoulder + hand) * 0.5
+	var d := hand - shoulder
+	var n := Vector2(-d.y, d.x).normalized()
+	var reach := clampf(1.0 - d.length() / 30.0, 0.0, 1.0)
+	var elbow := mid + n * bend * (3.0 + reach * 8.0)
+	_l(shoulder, elbow, 7.0, col)
+	_l(elbow, hand, 6.5, col)
+	_c(hand, 4.3, SKIN)
+
+
+## Nożyce ogrodnicze oburącz: oś w p, ostrza w kierunku dir, rączki do tyłu.
+func _shears(p: Vector2, dir: Vector2, open: float) -> Array:
+	var back := -dir
+	var h1 := p + back.rotated(-0.35 - open * 0.6) * 18.0
+	var h2 := p + back.rotated(0.35 + open * 0.6) * 18.0
+	var b1 := p + dir.rotated(-open) * 30.0
+	var b2 := p + dir.rotated(open) * 30.0
+	_l(p, b2, 4.5, BLADE.darkened(0.12))
+	_l(p, b1, 4.5, BLADE)
+	draw_line(p + (b1 - p) * 0.3, p + (b1 - p) * 0.92, Color(1, 1, 1, 0.8), 1.4)
+	_l(p, h1, 6.0, HANDLE)
+	_l(p, h2, 6.0, HANDLE.darkened(0.1))
+	_c(p, 2.6, Color("#8A8F96"))
+	return [h1, h2]
 
 
 func _draw() -> void:
+	var t := _t
 	var bob := 0.0
 	var leg := 0.0
-	var arms_up := false
 	var lean := 0.0
+	var head_dy := 0.0
+	var sh_off := Vector2.ZERO  # przesunięcie nożyc
+	var sh_angle := -0.15  # kąt ostrzy (0 = poziomo w prawo)
+	var open := 0.12
+	var pocket := false
+	var arms_up := false
 	match anim:
 		"walk":
-			bob = absf(sin(_t * 12.0)) * 3.0
-			leg = sin(_t * 12.0)
+			var s := sin(t * 12.0)
+			bob = absf(s) * 3.0
+			leg = s
+			sh_off = Vector2(0, -absf(s) * 2.5)
+			sh_angle = -0.3
 		"run":
-			bob = absf(sin(_t * 18.0)) * 4.0
-			leg = sin(_t * 18.0) * 1.3
-			lean = 0.12
+			var s := sin(t * 18.0)
+			bob = absf(s) * 4.5
+			leg = s * 1.3
+			lean = 0.14
+			sh_off = Vector2(4, -3 - absf(s) * 3.0)
+			sh_angle = -0.2
+		"hop":
+			sh_off = Vector2(-4, -22)
+			sh_angle = -1.2
+			open = 0.3
 		"climb":
-			leg = sin(_t * 12.0) * 0.8
+			leg = sin(t * 12.0) * 0.8
 			arms_up = true
+			pocket = true
 		"happy":
-			bob = absf(sin(_t * 9.0)) * 8.0
-			arms_up = true
-		"sad", "hop":
-			pass
+			bob = absf(sin(t * 9.0)) * 9.0
+			sh_off = Vector2(-10, -40)
+			sh_angle = -1.45
+			open = 0.15 + absf(sin(t * 14.0)) * 0.5
+		"sad":
+			head_dy = 3.0
+			sh_off = Vector2(-6, 10)
+			sh_angle = 1.0
+			open = 0.0
 		_:
-			bob = sin(_t * 2.5) * 1.0
-	var cutting := _cut_t > 0.0
-	if cutting:
-		lean = 0.08
-	var sq := 1.0 + _squash * 0.18
+			bob = sin(t * 2.5) * 1.2
+			var clack := fmod(t, 3.2)
+			if clack < 0.3:
+				open = 0.12 + sin(clack / 0.3 * PI) * 0.45
+	if _cut_t > 0.0:
+		var k := 1.0 - _cut_t / _cut_len
+		var snap := sin(k * PI)
+		open = 0.55 * (1.0 - k)
+		sh_off = Vector2(8.0 * snap, -3.0 * snap)
+		sh_angle = -0.1
+		lean = 0.1 * snap
+		head_dy = -1.5 * snap
+
+	var sq := 1.0 + _squash * 0.2
 	if anim == "hop":
 		sq = 0.9
 	draw_set_transform(Vector2.ZERO, lean, Vector2(sq, 1.0 / sq) * 1.12)
-	DrawUtil.ellipse(self, Vector2(0, -1), Vector2(22, 4.5), Color(0, 0, 0, 0.22))
+	DrawUtil.ellipse(self, Vector2(2, -1), Vector2(22, 4.5), Color(0, 0, 0, 0.2))
 	var o := Vector2(0, -bob)
 
-	# nogi i buty
+	# nogi
 	var hip := o + Vector2(0, -16)
 	var f1 := Vector2(-5 + leg * 9.0, 0)
 	var f2 := Vector2(5 - leg * 9.0, 0)
 	if anim == "hop":
 		f1 = hip + Vector2(-9, 17)
 		f2 = hip + Vector2(7, 19)
-	_l(hip + Vector2(-6, 0), f1 + Vector2(-2, -5), 9.0, TROUSERS)
-	_l(hip + Vector2(6, 0), f2 + Vector2(2, -5), 9.0, TROUSERS)
+	_l(hip + Vector2(-6, 0), f1 + Vector2(-2, -5), 9.0, TROUSERS.darkened(0.1))
 	_e(f1 + Vector2(1, -3), Vector2(8.5, 4.5), BOOT)
+	_l(hip + Vector2(6, 0), f2 + Vector2(2, -5), 9.0, TROUSERS)
 	_e(f2 + Vector2(5, -3), Vector2(8.5, 4.5), BOOT)
 
-	# tułów: koszula, ogrodniczki, brzuszek
+	# nożyce i dłonie – pozycje
+	var pivot := o + Vector2(27, -30) + sh_off
+	var dir := Vector2.RIGHT.rotated(sh_angle)
+	var back_sh := o + Vector2(-5, -42)
+	var front_sh := o + Vector2(8, -41)
+
+	# tylna ręka (za tułowiem)
+	var hands := []
+	if arms_up:
+		var c := sin(t * 12.0)
+		_arm(back_sh, o + Vector2(-2 + c * 3.0, -68 - c * 4.0), -1.0, SHIRT.darkened(0.12))
+	else:
+		hands = [pivot + (-dir).rotated(-0.35 - open * 0.6) * 18.0, pivot + (-dir).rotated(0.35 + open * 0.6) * 18.0]
+		_arm(back_sh, hands[0], -1.0, SHIRT.darkened(0.12))
+
+	# tułów i fartuch
 	_e(o + Vector2(0, -32), Vector2(17, 16), SHIRT)
 	_p(PackedVector2Array([o + Vector2(-7, -40), o + Vector2(10, -40), o + Vector2(12, -28), o + Vector2(17, -12), o + Vector2(-13, -12), o + Vector2(-9, -28)]), OVERALL)
-	_r(Rect2(o + Vector2(-2, -27), Vector2(11, 7)), OVERALL.darkened(0.15))
-
-	# tylna ręka (przy wspinaczce/radości w górze)
-	if arms_up:
-		_l(o + Vector2(-11, -41), o + Vector2(-18, -63), 7.0, SHIRT.darkened(0.06))
-		_c(o + Vector2(-18, -64), 4.5, SKIN)
-
-	# chustka
+	_p(PackedVector2Array([o + Vector2(-2, -27), o + Vector2(9, -27), o + Vector2(9, -20), o + Vector2(-2, -20)]), OVERALL.darkened(0.12))
+	if pocket:
+		draw_line(o + Vector2(1, -25), o + Vector2(-1, -36), HANDLE, 3.0)
+		draw_line(o + Vector2(5, -25), o + Vector2(7, -36), HANDLE, 3.0)
 	_p(PackedVector2Array([o + Vector2(-8, -47), o + Vector2(9, -47), o + Vector2(1, -38)]), SCARF)
 
-	# głowa: duża, z nosem, wąsem, brwią
-	var head := o + Vector2(2 + sin(_t * 40.0) * 3.0 * _shake, -59)
-	if anim == "sad":
-		head += Vector2(2, 3)
+	# głowa
+	var head := o + Vector2(2 + sin(t * 40.0) * 3.0 * _shake, -59 + head_dy)
 	_c(head, 13.0, SKIN)
-	_e(head + Vector2(-9, -3), Vector2(4.5, 6.5), HAIR)  # siwe włosy z tyłu
-	_c(head + Vector2(-10, 0), 3.4, SKIN.darkened(0.06))  # ucho
-	_c(head + Vector2(13, 1), 4.6, Color("#EE9A86"))  # nos
-	# wąs „kierownica”
+	_e(head + Vector2(-9, -3), Vector2(4.5, 6.5), HAIR)
+	_c(head + Vector2(-10, 0), 3.4, SKIN.darkened(0.06))
+	_c(head + Vector2(13, 1), 4.6, Color("#EE9A86"))
+	DrawUtil.ellipse(self, head + Vector2(2, 4), Vector2(3.5, 2.2), Color(0.95, 0.45, 0.4, 0.5))
 	_e(head + Vector2(9, 7.5), Vector2(10, 4.5), MOUSTACHE)
 	_e(head + Vector2(16, 10), Vector2(3.5, 4), MOUSTACHE)
 	_e(head + Vector2(1, 10), Vector2(3.5, 4), MOUSTACHE)
-	# kapelusz
-	_e(head + Vector2(0, -9), Vector2(22, 5), HAT)
-	_r(Rect2(head + Vector2(-10, -22), Vector2(20, 13)), HAT)
-	_r(Rect2(head + Vector2(-10, -14), Vector2(20, 4)), Color("#3B6E4A"))
-
-	# przednia ręka z sekatorem
-	var shoulder := o + Vector2(7, -41)
-	var hand := shoulder + Vector2(16, 9)
-	if arms_up:
-		hand = shoulder + Vector2(9, -22)
-	elif cutting:
-		hand = shoulder + Vector2(20, 4)
-	_l(shoulder, hand, 7.0, SHIRT.darkened(0.06))
-	_c(hand, 4.5, SKIN)
-	_flush()
-
-	# detale bez konturu: oko, brew, policzek, sekator
 	var eye := head + Vector2(6, -2)
 	if anim == "happy":
 		draw_arc(eye + Vector2(0, 1), 2.6, PI + 0.3, TAU - 0.3, 8, INK, 2.0)
 	else:
-		draw_circle(eye, 2.3, INK)
-		draw_circle(eye + Vector2(0.8, -0.8), 0.8, Color.WHITE)
-	var brow_tilt := 2.0 if anim == "sad" else (-1.0 if _shake > 0.1 else 0.0)
-	draw_line(eye + Vector2(-4, -5 + brow_tilt), eye + Vector2(3, -6 - brow_tilt), INK, 4.5)
-	draw_line(eye + Vector2(-4, -5 + brow_tilt), eye + Vector2(3, -6 - brow_tilt), HAIR, 3.0)
-	DrawUtil.ellipse(self, head + Vector2(2, 4), Vector2(3.5, 2.2), Color(0.95, 0.45, 0.4, 0.55))
+		var blink := fmod(t + float(get_instance_id() % 7), 4.0) < 0.12
+		if blink:
+			draw_line(eye + Vector2(-2, 0), eye + Vector2(2, 0), INK, 1.6)
+		else:
+			draw_circle(eye, 2.3, INK)
+			draw_circle(eye + Vector2(0.8, -0.8), 0.8, Color.WHITE)
+	var brow := 2.0 if anim == "sad" else (-1.5 if _shake > 0.1 or _cut_t > 0.0 else 0.0)
+	_l(eye + Vector2(-4, -5 + brow), eye + Vector2(3, -6 - brow), 2.6, HAIR)
 	if anim == "sad":
-		DrawUtil.ellipse(self, head + Vector2(-6, -1 + fmod(_t * 10.0, 6.0)), Vector2(2, 3), Color("#7CC6F2"), 8)
+		DrawUtil.ellipse(self, head + Vector2(-6, -1 + fmod(t * 10.0, 6.0)), Vector2(2, 3), Color("#7CC6F2"), 8)
+	_e(head + Vector2(0, -9), Vector2(22, 5), HAT)
+	_p(PackedVector2Array([head + Vector2(-10, -11), head + Vector2(10, -11), head + Vector2(8, -23), head + Vector2(-8, -23)]), HAT)
+	_p(PackedVector2Array([head + Vector2(-10, -11), head + Vector2(10, -11), head + Vector2(9.4, -15), head + Vector2(-9.4, -15)]), Color("#3B6E4A"))
 
-	var open := 0.15
-	if cutting:
-		open = sin((1.0 - _cut_t / _cut_len) * PI) * 0.7
-	var dir := Vector2(1, 0.1).normalized()
+	# nożyce i przednia ręka (przed tułowiem)
 	if arms_up:
-		dir = Vector2(0.3, -1).normalized()
-	var b1 := dir.rotated(-open) * 26.0
-	var b2 := dir.rotated(open) * 26.0
-	var h1 := hand - b2 * 0.45
-	var h2 := hand - b1 * 0.45
-	for pass_i in 2:
-		var ink := pass_i == 0
-		var w := 3.0 if ink else 0.0
-		draw_line(hand, hand + b1, INK if ink else BLADE, 5.0 + w)
-		draw_line(hand, hand + b2, INK if ink else BLADE.darkened(0.1), 5.0 + w)
-		draw_line(hand, h1, INK if ink else HANDLE, 6.0 + w)
-		draw_line(hand, h2, INK if ink else HANDLE, 6.0 + w)
-		draw_circle(h1, (3.5 + w * 0.5), INK if ink else HANDLE)
-		draw_circle(h2, (3.5 + w * 0.5), INK if ink else HANDLE)
-	draw_circle(hand, 2.2, Color("#8A8F96"))
-	draw_line(hand + b1 * 0.3, hand + b1 * 0.95, Color.WHITE, 1.5)
+		var c2 := sin(t * 12.0)
+		_arm(front_sh, o + Vector2(10 - c2 * 3.0, -70 + c2 * 4.0), 1.0, SHIRT)
+	else:
+		var hh: Array = _shears(pivot, dir, open)
+		_c(hh[0], 4.3, SKIN)  # tylna dłoń na górnej rączce
+		_arm(front_sh, hh[1], 1.0, SHIRT)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
