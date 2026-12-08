@@ -20,7 +20,7 @@ const PLANTS_PER_FLOOR := {"street": Vector2i(1, 2), "b1": Vector2i(1, 3), "b2":
 const LOOKAHEAD := 8
 const MAX_QUEUE := 8
 const STAND_OFFSET := Vector2(-62, 0)
-const CAM_OFFSET := Vector2(190, -80)
+const CAM_OFFSET := Vector2(190, -120)
 const CAM_ZOOM := 1.22
 
 enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }

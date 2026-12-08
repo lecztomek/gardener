@@ -10,9 +10,9 @@ const CLOTH := [Color("#E8573C"), Color("#3E7BB8"), Color("#F2B33D"), Color("#6A
 const HAIRS := [Color("#2B1B14"), Color("#6B4A33"), Color("#C9A04F"), Color("#9A928A"), Color("#1E1A18")]
 const CARS := [Color("#9ED3C6"), Color("#F2E8D5"), Color("#E8423F"), Color("#F2C14E"), Color("#7FB3E0")]
 const PEOPLE := 5
-const NEAR := 1.32  # pierwszy plan: bliżej kamery = większe
+const NEAR := 1.15  # pierwszy plan: bliżej kamery = większe
 const PAR := 1.25  # paralaksa pierwszego planu
-const NEAR_Y := 212.0
+const NEAR_Y := 168.0
 const SHADE := Color(0.78, 0.76, 0.82)
 const RANGE := 1150.0
 
@@ -245,7 +245,7 @@ func _respawn_vehicle(c: Node2D, cx: float, first: bool) -> void:
 	var d: Dictionary = c.get_meta("d")
 	var dir := 1.0 if _rng.randf() < 0.5 else -1.0
 	var gap := _rng.randf_range(0.0, 900.0)
-	c.position = Vector2(cx - dir * (RANGE + 300.0 + gap) + (_rng.randf_range(-600, 600) if first else 0.0), 78.0 if dir > 0 else 64.0)
+	c.position = Vector2(cx - dir * (RANGE + 300.0 + gap) + (_rng.randf_range(-600, 600) if first else 0.0), 88.0 if dir > 0 else 74.0)
 	d["v"] = dir * _rng.randf_range(220.0, 340.0)
 	c.scale.x = dir
 

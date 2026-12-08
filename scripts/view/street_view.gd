@@ -108,7 +108,7 @@ func _spawn_view(b: Dictionary) -> Node:
 	baked.setup(v, rect, BAKE_SCALE)
 	# głębszy grunt pod spodem (poza zapieczonym obszarem) – jeden prostokąt
 	var deep := ColorRect.new()
-	deep.color = _pal["ground"]
+	deep.color = (_pal["trim"] as Color).darkened(0.18)
 	deep.position = Vector2(gl, 298.0)
 	deep.size = Vector2(gr - gl, 400.0)
 	deep.mouse_filter = Control.MOUSE_FILTER_IGNORE

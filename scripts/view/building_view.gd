@@ -31,13 +31,23 @@ func _draw_ground() -> void:
 	# sampietrini – małe kwadratowe kostki układane w rzędy
 	var row := 0
 	var y := 24.0
-	while y < 140.0:
+	while y < 96.0:
 		var x := gl - fmod(gl, 18.0) + (9.0 if row % 2 == 1 else 0.0)
 		while x < gr:
 			draw_rect(Rect2(x + 1, y, 15, 12), cobble if (int(x / 18.0) + row) % 3 != 0 else cobble.lightened(0.08))
 			x += 18.0
 		y += 15.0
 		row += 1
+	# krawężnik i chodnik po bliższej stronie (tu chodzą przechodnie z pierwszego planu)
+	var walk: Color = pal["trim"].darkened(0.18)
+	draw_rect(Rect2(gl, 97, gr - gl, 4), ground.darkened(0.35))
+	draw_rect(Rect2(gl, 101, gr - gl, 8), pal["trim"].darkened(0.05))
+	draw_rect(Rect2(gl, 109, gr - gl, 491), walk)
+	var sx := gl - fmod(gl, 64.0)
+	while sx < gr:
+		draw_rect(Rect2(sx, 109, 2, 200), walk.darkened(0.12))
+		sx += 64.0
+	draw_rect(Rect2(gl, 150, gr - gl, 2), walk.darkened(0.12))
 
 
 func _draw_lamp(x: float) -> void:
