@@ -1,0 +1,25 @@
+{
+	"id": "rome",
+	"name": "Rzym",
+	"local_name": "Roma",
+	"district": "Trastevere",
+	"sky": { "top": "#4FA8E8", "bottom": "#FFD9A0" },
+	"palette": {
+		"facades": ["#E3A857", "#C8633C", "#E89A6B", "#F0C987", "#D9824A", "#B5562F", "#EDB97A"],
+		"shutters": ["#4C6B3C", "#3E5E3A", "#6B4A2B", "#5A7A4A"],
+		"awnings": ["#A8322D", "#2F5D4A", "#C9822B", "#7A2E3B"],
+		"trim": "#F3E3C6",
+		"roof": "#B5523B",
+		"ground": "#8C8178",
+		"cobble": "#6E655E",
+		"skyline": "#D8C3C8",
+		"hills": "#A9BF8E",
+		"trees": "#5F7F4F"
+	},
+	"shops": ["TRATTORIA", "GELATERIA", "CAFFÈ", "PIZZERIA", "FORNO", "ALIMENTARI", "OSTERIA", "VINI E OLI"],
+	"streets": ["VIA GIULIA", "VIA DEL CORSO", "VICOLO DEL CINQUE", "VIA MARGUTTA", "VIA DELLA LUNGARETTA", "PIAZZA DI SANTA MARIA", "VIA DEI CORONARI"],
+	"landmarks": ["colosseum", "st_peters", "pantheon", "obelisk", "bell_tower", "dome"],
+	"landmarks_first": ["colosseum", "st_peters"],
+	"mid": ["umbrella_pine", "cypress", "aqueduct"],
+	"props": { "vespa": 0.35, "nasone": 0.2, "ivy": 0.4, "plaque": 0.5 }
+}

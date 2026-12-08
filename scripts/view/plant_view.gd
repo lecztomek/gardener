@@ -1,12 +1,14 @@
 extends Node2D
 ## Roślina w doniczce. Punkt (0,0) = dół doniczki.
-## Animacje: kołysanie, „podskok” przy cięciu, spadające liście, rozkwit z poświatą, więdnięcie.
+## Wydajność: kołysanie/podskok/ściśnięcie to transformacje węzła liści (bez przerysowania);
+## liście są przerysowywane tylko, gdy zmienia się ich wygląd (cięcie, rozkwit, uschnięcie).
 ## Wygląd NIE zdradza, ile cięć potrzeba – każdy egzemplarz gatunku startuje tak samo.
 
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 const POT := Color("#C8693E")
 const POT_RIM := Color("#A9532F")
 const DEAD := Color("#8A6B3F")
+const OUTLINE := Color(0.2, 0.12, 0.08, 0.55)
 
 var species: Dictionary = {}
 var cuts := 0
@@ -18,14 +20,19 @@ var confirmed_ok := false
 var _t := 0.0
 var _phase := 0.0
 var _squash := 0.0
-var _glow := 0.0
-var _bloom_k := 0.0  # 0..1 płynne otwieranie kwiatów
 var _hop := 0.0
 var _pop := 0.0
+var _glow := 0.0
+var _bloom_k := 0.0
+var _drawn_bloom_k := -1.0
 var _leaves: Array = []
 var _sparkles: Array = []
 var _foliage := Color.GREEN
 var _flower := Color.RED
+
+var _glow_node: Node2D
+var _fol_node: Node2D
+var _fx_node: Node2D
 
 
 func setup(p_species: Dictionary, seed_value: int) -> void:
@@ -35,6 +42,21 @@ func setup(p_species: Dictionary, seed_value: int) -> void:
 	_phase = float(seed_value % 97) * 0.37
 
 
+func _ready() -> void:
+	_glow_node = Node2D.new()
+	_glow_node.show_behind_parent = true
+	_glow_node.draw.connect(_draw_glow)
+	_glow_node.modulate.a = 0.0
+	add_child(_glow_node)
+	_fol_node = Node2D.new()
+	_fol_node.position = Vector2(0, -27)
+	_fol_node.draw.connect(_draw_foliage)
+	add_child(_fol_node)
+	_fx_node = Node2D.new()
+	_fx_node.draw.connect(_draw_fx)
+	add_child(_fx_node)
+
+
 func on_cut() -> void:
 	cuts += 1
 	_squash = 1.0
@@ -42,8 +64,9 @@ func on_cut() -> void:
 		_leaves.append({
 			"p": Vector2(randf_range(-16, 16), randf_range(-70, -40)),
 			"v": Vector2(randf_range(-90, 90), randf_range(-160, -60)),
-			"r": randf() * TAU, "w": randf_range(-8, 8), "life": 1.0,
+			"r": randf() * TAU, "w": randf_range(-8, 8), "life": 1.0, "petal": false,
 		})
+	_fol_node.queue_redraw()
 
 
 func set_bloomed() -> void:
@@ -64,6 +87,7 @@ func set_damaged() -> void:
 			"v": Vector2(randf_range(-70, 70), randf_range(-120, -30)),
 			"r": randf() * TAU, "w": randf_range(-10, 10), "life": 1.3, "petal": true,
 		})
+	_fol_node.queue_redraw()
 
 
 func on_confirmed(ok: bool) -> void:
@@ -86,42 +110,58 @@ func _process(delta: float) -> void:
 	_hop = move_toward(_hop, 0.0, delta * 3.0)
 	_pop = move_toward(_pop, 0.0, delta * 2.5)
 	_bloom_k = move_toward(_bloom_k, 1.0 if bloomed else 0.0, delta * 4.0)
+	if absf(_bloom_k - _drawn_bloom_k) > 0.001:
+		_fol_node.queue_redraw()
 	if not bloomed:
 		_glow = move_toward(_glow, 0.0, delta * 2.0)
-	for l in _leaves:
-		l["v"] = l["v"] * (1.0 - 2.0 * delta) + Vector2(0, 420) * delta
-		l["p"] = l["p"] + l["v"] * delta
-		l["r"] = l["r"] + l["w"] * delta
-		l["life"] = l["life"] - delta * 0.9
-	_leaves = _leaves.filter(func(l): return l["life"] > 0.0)
-	for s in _sparkles:
-		s["v"] = s["v"] * (1.0 - 3.0 * delta)
-		s["p"] = s["p"] + s["v"] * delta
-		s["life"] = s["life"] - delta * 1.6
-	_sparkles = _sparkles.filter(func(s): return s["life"] > 0.0)
-	queue_redraw()
 
-
-func _draw() -> void:
+	# transformacje liści zamiast przerysowania
 	var trim := 1.0 - minf(float(cuts), 6.0) * 0.045
 	var sway := sin(_t * 1.8 + _phase) * 0.05
 	if damaged:
-		sway = 0.12 + sin(_t * 1.2 + _phase) * 0.02  # zwiędła, przechylona
-	var hop_y := -sin(_hop * PI) * 8.0
-
-	if bloomed or _glow > 0.01:
-		var pulse := 0.5 + 0.5 * sin(_t * 6.0)
-		var a := (0.22 + 0.14 * pulse) if bloomed else 0.3 * _glow
-		DrawUtil.ellipse(self, Vector2(0, -46 + hop_y), Vector2(46, 50), Color(1.0, 0.95, 0.55, a))
-
-	var pot := PackedVector2Array([Vector2(-15, -24), Vector2(15, -24), Vector2(11, 0), Vector2(-11, 0)])
-	draw_colored_polygon(pot, POT)
-	draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
-	draw_rect(Rect2(-14, -22, 4, 18), POT.lightened(0.15))
-
+		sway = 0.12 + sin(_t * 1.2 + _phase) * 0.02
 	var sq := 1.0 + _squash * 0.14
 	var pop := 1.0 + sin(_pop * PI) * 0.22 * _pop
-	draw_set_transform(Vector2(0, -27 + hop_y), sway, Vector2(trim * sq * pop, trim / sq * pop))
+	_fol_node.position = Vector2(0, -27 - sin(_hop * PI) * 8.0)
+	_fol_node.rotation = sway
+	_fol_node.scale = Vector2(trim * sq * pop, trim / sq * pop)
+	_glow_node.modulate.a = (0.75 + 0.25 * sin(_t * 6.0)) if bloomed else _glow
+
+	if not _leaves.is_empty() or not _sparkles.is_empty():
+		for l in _leaves:
+			l["v"] = l["v"] * (1.0 - 2.0 * delta) + Vector2(0, 420) * delta
+			l["p"] = l["p"] + l["v"] * delta
+			l["r"] = l["r"] + l["w"] * delta
+			l["life"] = l["life"] - delta * 0.9
+		_leaves = _leaves.filter(func(l): return l["life"] > 0.0)
+		for s in _sparkles:
+			s["v"] = s["v"] * (1.0 - 3.0 * delta)
+			s["p"] = s["p"] + s["v"] * delta
+			s["life"] = s["life"] - delta * 1.6
+		_sparkles = _sparkles.filter(func(s): return s["life"] > 0.0)
+		_fx_node.queue_redraw()
+
+
+func _draw() -> void:
+	# cień na balkonie + doniczka (rysowane raz)
+	DrawUtil.ellipse(self, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
+	var pot := PackedVector2Array([Vector2(-15, -24), Vector2(15, -24), Vector2(11, 0), Vector2(-11, 0)])
+	var pot_o := PackedVector2Array([Vector2(-17, -25), Vector2(17, -25), Vector2(13, 1), Vector2(-13, 1)])
+	draw_colored_polygon(pot_o, OUTLINE)
+	draw_colored_polygon(pot, POT)
+	draw_rect(Rect2(-19, -30, 38, 9), OUTLINE)
+	draw_rect(Rect2(-17, -29, 34, 7), POT_RIM)
+	draw_rect(Rect2(-13, -22, 4, 18), POT.lightened(0.18))
+	draw_rect(Rect2(6, -22, 5, 20), POT.darkened(0.12))
+
+
+func _draw_glow() -> void:
+	DrawUtil.ellipse(_glow_node, Vector2(0, -46), Vector2(48, 52), Color(1.0, 0.95, 0.55, 0.32))
+	DrawUtil.ellipse(_glow_node, Vector2(0, -46), Vector2(34, 38), Color(1.0, 0.97, 0.7, 0.25))
+
+
+func _draw_foliage() -> void:
+	_drawn_bloom_k = _bloom_k
 	var fol := _foliage
 	var flw := _flower
 	if damaged:
@@ -129,73 +169,83 @@ func _draw() -> void:
 		flw = flw.lerp(DEAD, 0.75)
 	else:
 		flw = flw.darkened(0.35 * (1.0 - _bloom_k))
-	_draw_shape(String(species.get("shape", "round")), fol, flw, _bloom_k)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var shape := String(species.get("shape", "round"))
+	# miękki obrys: ten sam kształt, powiększony i ciemny, pod spodem
+	_fol_node.draw_set_transform(Vector2(0, 1.5), 0.0, Vector2(1.1, 1.08))
+	_draw_shape(_fol_node, shape, OUTLINE, OUTLINE, _bloom_k, true)
+	_fol_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_shape(_fol_node, shape, fol, flw, _bloom_k, false)
 
+
+func _draw_fx() -> void:
 	for l in _leaves:
-		var c := _flower if l.get("petal", false) else _foliage
+		var c := _flower if l["petal"] else _foliage
 		c.a = clampf(l["life"], 0.0, 1.0)
-		draw_set_transform(l["p"], l["r"], Vector2.ONE)
-		DrawUtil.ellipse(self, Vector2.ZERO, Vector2(5, 2.4), c, 10)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_fx_node.draw_set_transform(l["p"], l["r"], Vector2.ONE)
+		DrawUtil.ellipse(_fx_node, Vector2.ZERO, Vector2(5, 2.4), c, 10)
+	_fx_node.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for s in _sparkles:
 		var c: Color = s["c"]
 		c.a = clampf(s["life"], 0.0, 1.0)
-		draw_colored_polygon(DrawUtil.star_points(s["p"], 5.0, 2.0), c)
+		_fx_node.draw_colored_polygon(DrawUtil.star_points(s["p"], 5.0, 2.0), c)
 
 
-func _draw_shape(shape: String, fol: Color, flw: Color, k: float) -> void:
+## Kształty gatunków (współrzędne względem wierzchu doniczki). `flat` = przebieg obrysu.
+func _draw_shape(ci: CanvasItem, shape: String, fol: Color, flw: Color, k: float, flat: bool) -> void:
+	var hi := fol if flat else fol.lightened(0.14)
 	match shape:
 		"spiky":
-			DrawUtil.ellipse(self, Vector2(0, -6), Vector2(17, 8), fol.darkened(0.1))
+			DrawUtil.ellipse(ci, Vector2(0, -6), Vector2(17, 8), fol.darkened(0.1) if not flat else fol)
 			for i in 7:
 				var x := -15.0 + i * 5.0
 				var top := Vector2(x * 1.3, -40.0 - float(i % 3) * 7.0)
-				draw_line(Vector2(x * 0.4, -2), top, fol, 2.5)
-				DrawUtil.ellipse(self, top + Vector2(0, -4), Vector2(2.2 + k * 1.4, 5.0 + k * 3.0), flw, 10)
+				ci.draw_line(Vector2(x * 0.4, -2), top, fol, 2.5 if not flat else 4.0)
+				DrawUtil.ellipse(ci, top + Vector2(0, -4), Vector2(2.2 + k * 1.4, 5.0 + k * 3.0), flw, 10)
 		"rose":
-			DrawUtil.ellipse(self, Vector2(-11, -14), Vector2(13, 12), fol.darkened(0.05))
-			DrawUtil.ellipse(self, Vector2(11, -16), Vector2(13, 12), fol.darkened(0.05))
-			DrawUtil.ellipse(self, Vector2(0, -27), Vector2(14, 13), fol)
+			DrawUtil.ellipse(ci, Vector2(-11, -14), Vector2(13, 12), fol)
+			DrawUtil.ellipse(ci, Vector2(11, -16), Vector2(13, 12), fol)
+			DrawUtil.ellipse(ci, Vector2(0, -27), Vector2(14, 13), fol)
+			DrawUtil.ellipse(ci, Vector2(-4, -31), Vector2(7, 4), hi)
 			for c in [Vector2(-9, -30), Vector2(10, -32), Vector2(0, -42)]:
 				if k > 0.05:
-					draw_circle(c, 3.5 + 4.0 * k, flw)
-					draw_circle(c + Vector2(0.5, -0.5), 1.5 + 2.0 * k, flw.darkened(0.25))
+					ci.draw_circle(c, 3.5 + 4.0 * k, flw)
+					if not flat:
+						ci.draw_circle(c + Vector2(0.5, -0.5), 1.5 + 2.0 * k, flw.darkened(0.25))
 				else:
-					DrawUtil.ellipse(self, c, Vector2(3, 5), flw, 10)
+					DrawUtil.ellipse(ci, c, Vector2(3, 5), flw, 10)
 		"cactus":
-			draw_rect(Rect2(-9, -40, 18, 40), fol)
-			DrawUtil.ellipse(self, Vector2(0, -40), Vector2(9, 9), fol)
-			draw_rect(Rect2(9, -24, 9, 6), fol)
-			draw_rect(Rect2(14, -36, 6, 14), fol)
-			draw_rect(Rect2(-18, -20, 9, 6), fol)
-			draw_rect(Rect2(-20, -30, 6, 12), fol)
-			for y in [-34, -24, -14, -6]:
-				draw_line(Vector2(-10, y), Vector2(-13, y - 2), fol.lightened(0.4), 1.0)
-				draw_line(Vector2(10, y), Vector2(13, y - 2), fol.lightened(0.4), 1.0)
+			ci.draw_rect(Rect2(-9, -40, 18, 40), fol)
+			DrawUtil.ellipse(ci, Vector2(0, -40), Vector2(9, 9), fol)
+			ci.draw_rect(Rect2(9, -24, 9, 6), fol)
+			ci.draw_rect(Rect2(14, -36, 6, 14), fol)
+			ci.draw_rect(Rect2(-18, -20, 9, 6), fol)
+			ci.draw_rect(Rect2(-20, -30, 6, 12), fol)
 			if k > 0.05:
-				draw_circle(Vector2(0, -50), 3.0 + 3.0 * k, flw)
+				ci.draw_circle(Vector2(0, -50), 3.0 + 3.0 * k, flw)
 		"cluster":
-			DrawUtil.ellipse(self, Vector2(0, -18), Vector2(22, 15), fol)
+			DrawUtil.ellipse(ci, Vector2(0, -18), Vector2(22, 15), fol)
 			for c in [Vector2(-11, -30), Vector2(11, -30), Vector2(0, -42)]:
-				draw_circle(c, 7.0 + 5.0 * k, flw)
-				draw_circle(c + Vector2(-2, -2), 3.0 + 2.0 * k, flw.lightened(0.25))
+				ci.draw_circle(c, 7.0 + 5.0 * k, flw)
+				if not flat:
+					ci.draw_circle(c + Vector2(-2, -2), 3.0 + 2.0 * k, flw.lightened(0.25))
 		"bonsai":
-			var trunk := Color("#6B4A2B")
-			draw_polyline(PackedVector2Array([Vector2(0, 0), Vector2(-5, -12), Vector2(4, -24), Vector2(-2, -34)]), trunk, 6.0)
-			DrawUtil.ellipse(self, Vector2(-15, -30), Vector2(13, 7), fol)
-			DrawUtil.ellipse(self, Vector2(14, -26), Vector2(12, 6), fol)
-			DrawUtil.ellipse(self, Vector2(0, -42), Vector2(15, 8), fol.lightened(0.05))
+			ci.draw_polyline(PackedVector2Array([Vector2(0, 0), Vector2(-5, -12), Vector2(4, -24), Vector2(-2, -34)]), fol if flat else Color("#6B4A2B"), 6.0)
+			DrawUtil.ellipse(ci, Vector2(-15, -30), Vector2(13, 7), fol)
+			DrawUtil.ellipse(ci, Vector2(14, -26), Vector2(12, 6), fol)
+			DrawUtil.ellipse(ci, Vector2(0, -42), Vector2(15, 8), hi)
 			if k > 0.05:
 				for c in [Vector2(-18, -33), Vector2(-9, -31), Vector2(12, -29), Vector2(-4, -45), Vector2(6, -44)]:
-					draw_circle(c, 1.5 + 1.5 * k, flw)
+					ci.draw_circle(c, 1.5 + 1.5 * k, flw)
 		_:  # round – pelargonia
-			DrawUtil.ellipse(self, Vector2(-11, -14), Vector2(14, 12), fol)
-			DrawUtil.ellipse(self, Vector2(11, -14), Vector2(14, 12), fol)
-			DrawUtil.ellipse(self, Vector2(0, -25), Vector2(15, 13), fol.lightened(0.08))
+			DrawUtil.ellipse(ci, Vector2(-11, -14), Vector2(14, 12), fol)
+			DrawUtil.ellipse(ci, Vector2(11, -14), Vector2(14, 12), fol)
+			DrawUtil.ellipse(ci, Vector2(0, -25), Vector2(15, 13), hi)
+			if not flat:
+				DrawUtil.ellipse(ci, Vector2(-4, -29), Vector2(7, 4), fol.lightened(0.25))
 			for c in [Vector2(-10, -32), Vector2(9, -36), Vector2(0, -45)]:
 				var r := 2.5 + 2.5 * k
 				for j in 5:
 					var a := TAU * float(j) / 5.0
-					draw_circle(c + Vector2(cos(a), sin(a)) * r, r, flw)
-				draw_circle(c, r * 0.6, flw.lightened(0.3))
+					ci.draw_circle(c + Vector2(cos(a), sin(a)) * r, r, flw)
+				if not flat:
+					ci.draw_circle(c, r * 0.6, flw.lightened(0.3))

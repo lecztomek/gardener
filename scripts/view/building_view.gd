@@ -1,0 +1,271 @@
+extends Node2D
+## Jedna kamienica (wraz z kawałkiem ulicy przed nią). Rysowana RAZ – bez przerysowywania co klatkę.
+## Wygląd zależy od danych miasta (paleta, szyldy, tabliczki, rekwizyty).
+
+const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const IRON := Color("#3A3433")
+
+var b: Dictionary  # dane kamienicy (StreetView.make_building)
+var pal: Dictionary  # kolory miasta (Color)
+
+
+func _draw() -> void:
+	_draw_ground()
+	if not is_nan(float(b["lamp_x"])):
+		_draw_lamp(float(b["lamp_x"]))
+	_draw_building()
+
+
+func _font() -> Font:
+	return ThemeDB.fallback_font
+
+
+func _draw_ground() -> void:
+	var gl: float = b["ground_l"]
+	var gr: float = b["ground_r"]
+	var ground: Color = pal["ground"]
+	var cobble: Color = pal["cobble"]
+	draw_rect(Rect2(gl, 0, gr - gl, 600), ground)
+	draw_rect(Rect2(gl, 0, gr - gl, 12), pal["trim"].darkened(0.1))
+	draw_rect(Rect2(gl, 12, gr - gl, 4), ground.darkened(0.3))
+	# sampietrini – małe kwadratowe kostki układane w rzędy
+	var row := 0
+	var y := 24.0
+	while y < 140.0:
+		var x := gl - fmod(gl, 18.0) + (9.0 if row % 2 == 1 else 0.0)
+		while x < gr:
+			draw_rect(Rect2(x + 1, y, 15, 12), cobble if (int(x / 18.0) + row) % 3 != 0 else cobble.lightened(0.08))
+			x += 18.0
+		y += 15.0
+		row += 1
+
+
+func _draw_lamp(x: float) -> void:
+	var c := Color("#2F2B2C")
+	draw_rect(Rect2(x - 3, -175, 6, 175), c)
+	draw_rect(Rect2(x - 8, -12, 16, 12), c)
+	draw_line(Vector2(x, -170), Vector2(x + 16, -182), c, 3.0)
+	draw_circle(Vector2(x + 18, -170), 18.0, Color(1, 0.9, 0.5, 0.18))
+	draw_rect(Rect2(x + 10, -180, 16, 20), Color("#FFE7A0"))
+	draw_rect(Rect2(x + 8, -184, 20, 5), c)
+	draw_rect(Rect2(x + 8, -161, 20, 4), c)
+
+
+func _draw_building() -> void:
+	var x: float = b["x"]
+	var w: float = b["w"]
+	var h: float = b["h"]
+	var facade: Color = b["facade"]
+	var shutters: Color = b["shutters"]
+	var trim: Color = pal["trim"]
+	var roof: Color = pal["roof"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(b["seed"])
+
+	# bryła, cień, odpryski tynku, boniowanie
+	draw_rect(Rect2(x, -h, w, h), facade)
+	draw_rect(Rect2(x + w - 12, -h, 12, h), facade.darkened(0.12))
+	for i in 5:
+		var px := x + rng.randf_range(20, w - 60)
+		var py := -rng.randf_range(60, h - 30)
+		DrawUtil.ellipse(self, Vector2(px, py), Vector2(rng.randf_range(10, 26), rng.randf_range(5, 10)), facade.darkened(0.06), 10)
+	var qy := 0.0
+	var alt := false
+	while qy > -h + 10.0:
+		var qw := 22.0 if alt else 14.0
+		draw_rect(Rect2(x, qy - 18, qw, 16), facade.lightened(0.12))
+		draw_rect(Rect2(x + w - 12 - qw, qy - 18, qw, 16), facade.lightened(0.06))
+		qy -= 20.0
+		alt = not alt
+	var fy := -110.0
+	while -fy < h - 20.0:
+		draw_rect(Rect2(x, fy - 2, w, 4), facade.darkened(0.08))
+		fy -= 110.0
+
+	# dach
+	draw_rect(Rect2(x - 8, -h - 14, w + 16, 16), trim)
+	draw_rect(Rect2(x - 8, -h - 2, w + 16, 4), trim.darkened(0.2))
+	draw_rect(Rect2(x, -h + 2, w, 8), Color(0, 0, 0, 0.1))
+	if b["tiles"]:
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 14, -h - 14), Vector2(x + w + 14, -h - 14), Vector2(x + w - 6, -h - 40), Vector2(x + 6, -h - 40)]), roof)
+		var tx := x - 10.0
+		while tx < x + w + 10.0:
+			draw_circle(Vector2(tx + 8, -h - 14), 8.0, roof.darkened(0.12))
+			tx += 16.0
+		draw_rect(Rect2(x + w * 0.7, -h - 64, 18, 34), facade.darkened(0.15))
+		draw_rect(Rect2(x + w * 0.7 - 3, -h - 68, 24, 6), trim.darkened(0.1))
+	else:
+		# taras na dachu z balustradą
+		var bx := x - 4.0
+		while bx < x + w + 4.0:
+			draw_rect(Rect2(bx, -h - 34, 6, 20), trim.darkened(0.05))
+			bx += 12.0
+		draw_rect(Rect2(x - 8, -h - 40, w + 16, 7), trim)
+
+	# okna
+	var cols := maxi(1, int((w - 40.0) / 90.0))
+	var step := w / float(cols)
+	var floor_y := -110.0
+	while -floor_y < h - 40.0:
+		for i in cols:
+			var cx := x + step * (i + 0.5)
+			var lit := rng.randf() < 0.2
+			draw_rect(Rect2(cx - 26, floor_y - 86, 52, 72), trim)
+			draw_rect(Rect2(cx - 30, floor_y - 92, 60, 8), trim.darkened(0.05))
+			draw_rect(Rect2(cx - 21, floor_y - 81, 42, 65), Color("#FFE9A8") if lit else Color("#3C5A73"))
+			draw_rect(Rect2(cx - 21, floor_y - 81, 42, 10), Color(1, 1, 1, 0.12))
+			draw_line(Vector2(cx, floor_y - 81), Vector2(cx, floor_y - 16), trim, 2.0)
+			if rng.randf() < 0.35:
+				draw_colored_polygon(PackedVector2Array([Vector2(cx - 21, floor_y - 81), Vector2(cx - 8, floor_y - 81), Vector2(cx - 21, floor_y - 40)]), Color("#F7F1E3"))
+			var open_l := rng.randf() < 0.2
+			draw_rect(Rect2(cx - (48 if open_l else 40), floor_y - 84, 13 if not open_l else 8, 68), shutters)
+			draw_rect(Rect2(cx + 27, floor_y - 84, 13, 68), shutters)
+			for sl in 6:
+				draw_line(Vector2(cx + 28, floor_y - 78 + sl * 11), Vector2(cx + 39, floor_y - 78 + sl * 11), shutters.darkened(0.2), 1.0)
+			draw_rect(Rect2(cx - 28, floor_y - 16, 56, 5), trim.darkened(0.1))
+		floor_y -= 110.0
+
+	# bluszcz spływający z dachu
+	if b["ivy"]:
+		var ix := x + rng.randf_range(10, w * 0.4)
+		var iw := rng.randf_range(60, 120)
+		var ivy := Color("#4F7A3A")
+		var vx := ix
+		while vx < ix + iw:
+			var len := rng.randf_range(60, 200)
+			var vy := -h + 4.0
+			while vy < -h + len:
+				DrawUtil.ellipse(self, Vector2(vx + sin(vy * 0.05) * 5.0, vy), Vector2(7, 5), ivy.lightened(rng.randf_range(-0.05, 0.12)), 8)
+				vy += 8.0
+			vx += 11.0
+
+	# parter: sklep z markizą i szyldem albo brama
+	draw_rect(Rect2(x, -40, w, 40), facade.darkened(0.08))
+	var sign: String = b["sign"]
+	if sign != "":
+		var sx := x + 30.0
+		var sw := w - 60.0
+		draw_rect(Rect2(sx, -82, sw, 82), Color("#4A3A2C"))
+		draw_rect(Rect2(sx + 8, -74, sw * 0.6, 58), Color("#88B7CF"))
+		draw_rect(Rect2(sx + 8, -74, sw * 0.6, 14), Color(1, 1, 1, 0.2))
+		draw_rect(Rect2(sx + sw * 0.6 + 20, -74, sw * 0.4 - 28, 74), Color("#6B4A2B"))
+		# stolik z krzesłami przed lokalem
+		var tx2 := sx + sw * 0.3
+		draw_rect(Rect2(tx2 - 16, -26, 32, 4), Color("#EDE6DA"))
+		draw_rect(Rect2(tx2 - 2, -26, 4, 26), Color("#555555"))
+		draw_line(Vector2(tx2 - 26, 0), Vector2(tx2 - 26, -30), IRON, 2.0)
+		draw_line(Vector2(tx2 + 26, 0), Vector2(tx2 + 26, -30), IRON, 2.0)
+		draw_rect(Rect2(tx2 - 34, -16, 12, 3), IRON)
+		draw_rect(Rect2(tx2 + 22, -16, 12, 3), IRON)
+		# markiza w paski
+		var aw: Color = b["awning"]
+		var ay := -92.0
+		var stripes := int(sw / 22.0)
+		for s in stripes:
+			var c := aw if s % 2 == 0 else Color("#FFF6E5")
+			var sx0 := sx - 8 + s * (sw + 16) / stripes
+			var sx1 := sx - 8 + (s + 1) * (sw + 16) / stripes
+			draw_colored_polygon(PackedVector2Array([Vector2(sx0 + 6, ay - 20), Vector2(sx1 + 6, ay - 20), Vector2(sx1, ay + 6), Vector2(sx0, ay + 6)]), c)
+			draw_circle(Vector2((sx0 + sx1) * 0.5, ay + 6), (sx1 - sx0) * 0.5, c)
+		# szyld
+		var font := _font()
+		draw_rect(Rect2(sx + 10, ay - 46, sw - 20, 24), aw.darkened(0.35))
+		draw_string(font, Vector2(sx + 10, ay - 28), sign, HORIZONTAL_ALIGNMENT_CENTER, sw - 20, 17, Color("#F7E7B4"))
+	else:
+		var door_x := x + w * 0.5
+		draw_rect(Rect2(door_x - 26, -70, 52, 70), trim.darkened(0.05))
+		draw_rect(Rect2(door_x - 22, -64, 44, 64), Color("#6B4A2B"))
+		draw_circle(Vector2(door_x, -64), 22.0, Color("#6B4A2B"))
+		draw_line(Vector2(door_x, -80), Vector2(door_x, 0), Color("#5A3B22"), 2.0)
+
+	# marmurowa tabliczka z nazwą ulicy
+	var plaque: String = b["plaque"]
+	if plaque != "":
+		var font2 := _font()
+		var pw := float(font2.get_string_size(plaque, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 18.0
+		var px2 := x + 22.0
+		var py2 := -180.0 if h > 260.0 else -150.0
+		var plate := StyleBoxFlat.new()
+		plate.bg_color = Color("#F4F1EA")
+		plate.set_corner_radius_all(4)
+		plate.border_color = Color("#B8B0A3")
+		plate.set_border_width_all(2)
+		draw_style_box(plate, Rect2(px2, py2, pw, 22))
+		draw_string(font2, Vector2(px2 + 9, py2 + 16), plaque, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#2B2B2B"))
+
+	# pranie
+	if rng.randf() < 0.45 and h > 300.0:
+		var ly := -h + 70.0
+		var pts := PackedVector2Array()
+		for i in 9:
+			var t := float(i) / 8.0
+			pts.append(Vector2(x + 20 + (w - 40) * t, ly + sin(t * PI) * 14.0))
+		draw_polyline(pts, Color("#555555"), 1.5)
+		for i in 4:
+			var t := 0.15 + 0.22 * i
+			var p := Vector2(x + 20 + (w - 40) * t, ly + sin(t * PI) * 14.0)
+			var cloth: Color = [Color("#FFFFFF"), Color("#E8423F"), Color("#6FA8E8"), Color("#F5D547")][rng.randi() % 4]
+			draw_rect(Rect2(p.x - 8, p.y, 16, 20), cloth)
+			draw_rect(Rect2(p.x - 8, p.y, 16, 3), cloth.darkened(0.15))
+
+	# kot na dachu
+	if rng.randf() < 0.3:
+		var cx2 := x + rng.randf_range(30, w * 0.6)
+		var cy := -h - 14.0 - (26.0 if not b["tiles"] else 0.0)
+		var cat := Color("#2E2A2B")
+		DrawUtil.ellipse(self, Vector2(cx2, cy - 9), Vector2(11, 8), cat)
+		draw_circle(Vector2(cx2 + 9, cy - 19), 6.0, cat)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx2 + 5, cy - 23), Vector2(cx2 + 7, cy - 30), Vector2(cx2 + 10, cy - 24)]), cat)
+		draw_colored_polygon(PackedVector2Array([Vector2(cx2 + 10, cy - 24), Vector2(cx2 + 13, cy - 30), Vector2(cx2 + 14, cy - 22)]), cat)
+		draw_line(Vector2(cx2 - 10, cy - 6), Vector2(cx2 - 18, cy - 20), cat, 3.0)
+
+	# rekwizyty uliczne
+	var vespa: Variant = b["vespa"]
+	if vespa != null:
+		_draw_vespa(Vector2(x + w - 70.0, 0), vespa)
+	if b["nasone"]:
+		_draw_nasone(Vector2(x - 26.0, 0))
+
+	# balkon
+	var bl: float = b["balcony_l"]
+	var br: float = b["balcony_r"]
+	var by: float = b["balcony_y"]
+	draw_rect(Rect2(bl - 8, by + 10, br - bl + 16, 18), Color(0, 0, 0, 0.12))
+	draw_rect(Rect2(bl - 8, by, br - bl + 16, 10), trim.darkened(0.08))
+	draw_rect(Rect2(bl - 8, by, br - bl + 16, 3), trim.lightened(0.2))
+	for cx3 in [bl + 10.0, (bl + br) * 0.5, br - 10.0]:
+		draw_colored_polygon(PackedVector2Array([Vector2(cx3 - 10, by + 10), Vector2(cx3 + 10, by + 10), Vector2(cx3, by + 26)]), trim.darkened(0.15))
+	draw_line(Vector2(bl - 6, by - 36), Vector2(br + 6, by - 36), IRON, 3.0)
+	draw_line(Vector2(bl - 6, by - 6), Vector2(br + 6, by - 6), IRON, 2.0)
+	var px := bl - 4.0
+	var n := 0
+	while px <= br + 6.0:
+		draw_line(Vector2(px, by), Vector2(px, by - 36), IRON, 2.0)
+		if n % 2 == 0 and px + 11.0 <= br + 6.0:
+			draw_arc(Vector2(px + 5.5, by - 28), 4.0, 0.0, TAU, 10, IRON, 1.5)
+		px += 11.0
+		n += 1
+
+
+func _draw_vespa(p: Vector2, c: Color) -> void:
+	var tire := Color("#222222")
+	draw_circle(p + Vector2(-22, -10), 10.0, tire)
+	draw_circle(p + Vector2(24, -10), 10.0, tire)
+	draw_circle(p + Vector2(-22, -10), 4.0, Color("#999999"))
+	draw_circle(p + Vector2(24, -10), 4.0, Color("#999999"))
+	DrawUtil.ellipse(self, p + Vector2(-14, -22), Vector2(20, 12), c)
+	draw_rect(Rect2(p.x - 10, p.y - 22, 30, 8), c)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(18, -18), p + Vector2(30, -18), p + Vector2(26, -52), p + Vector2(20, -52)]), c)
+	draw_line(p + Vector2(18, -52), p + Vector2(34, -56), Color("#333333"), 3.0)
+	DrawUtil.ellipse(self, p + Vector2(-12, -36), Vector2(14, 5), Color("#5A3B24"))
+	draw_circle(p + Vector2(30, -46), 3.5, Color("#FFF3C4"))
+
+
+func _draw_nasone(p: Vector2) -> void:
+	var iron := Color("#4A4E4D")
+	draw_rect(Rect2(p.x - 9, p.y - 70, 18, 70), iron)
+	draw_circle(Vector2(p.x, p.y - 70), 9.0, iron)
+	draw_rect(Rect2(p.x - 12, p.y - 6, 24, 6), iron.darkened(0.2))
+	draw_line(p + Vector2(8, -44), p + Vector2(16, -38), iron, 3.0)
+	draw_line(p + Vector2(16, -37), p + Vector2(17, -4), Color(0.6, 0.8, 1.0, 0.8), 2.0)
+	DrawUtil.ellipse(self, p + Vector2(18, -2), Vector2(8, 2), Color(0.6, 0.8, 1.0, 0.6))

@@ -10,6 +10,7 @@ const GardenerView = preload("res://scripts/view/gardener_view.gd")
 const StreetView = preload("res://scripts/view/street_view.gd")
 const Backdrop = preload("res://scripts/view/backdrop.gd")
 const Ambient = preload("res://scripts/view/ambient.gd")
+const Atmosphere = preload("res://scripts/view/atmosphere.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 
 const MENU_SCENE := "res://scenes/menu.tscn"
@@ -27,6 +28,7 @@ enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }
 
 var balance: Dictionary
 var species: Dictionary
+var city: Dictionary
 var run: RunState
 var state := State.READY
 var plants: Array = []
@@ -63,6 +65,7 @@ var _combo_label: Label
 var _cut_hint: Control
 var _next_hint: Control
 var _menu_btn: Button
+var _fps_label: Label
 var _overlay: PanelContainer
 var _overlay_title: Label
 var _overlay_body: Label
@@ -73,6 +76,7 @@ var _stars_shown := 0
 func _ready() -> void:
 	balance = JsonData.load_dict("res://data/balance.json")
 	species = JsonData.load_species()
+	city = JsonData.load_dict("res://data/cities/rome.json")
 	cut_time = float(balance.get("cut_time", 0.25))
 	rng.randomize()
 	run = RunState.new(balance.get("time", {}), balance.get("coins", {}), OBJECTIVE)
@@ -83,8 +87,10 @@ func _ready() -> void:
 	camera.position_smoothing_speed = 5.0
 	var backdrop := Backdrop.new()
 	backdrop.camera = camera
+	backdrop.city = city
 	add_child(backdrop)
 	street = StreetView.new()
+	street.setup(city)
 	add_child(street)
 	plant_layer = Node2D.new()
 	add_child(plant_layer)
@@ -95,6 +101,9 @@ func _ready() -> void:
 	add_child(ambient)
 	fx = Node2D.new()
 	add_child(fx)
+	var atmosphere := Atmosphere.new()
+	atmosphere.camera = camera
+	add_child(atmosphere)
 	add_child(camera)
 	camera.make_current()
 
@@ -109,7 +118,7 @@ func _ready() -> void:
 	_build_hud()
 	_update_hud()
 	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "Strzałka w LEWO – przytnij\nStrzałka w PRAWO – dalej"
-	_show_overlay("Rzym · Zlecenie 1",
+	_show_overlay("%s · %s" % [city.get("name", ""), city.get("district", "")],
 		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [OBJECTIVE["target"], how], -1)
 
 
@@ -288,10 +297,9 @@ func _do_next() -> void:
 func _prune() -> void:
 	var min_x := gardener.position.x - 1500.0
 	while street.buildings.size() > 2 and float(street.buildings[0]["x"]) + float(street.buildings[0]["w"]) < min_x:
-		street.buildings.pop_front()
+		street.drop_first()
 		for i in building_of.size():
 			building_of[i] = int(building_of[i]) - 1
-		street.queue_redraw()
 	for i in range(maxi(0, idx - 20), idx):
 		var v = views[i]
 		if v != null and v.position.x < min_x:
@@ -476,6 +484,12 @@ func _build_hud() -> void:
 	_menu_btn.pressed.connect(_go_menu)
 	root.add_child(_menu_btn)
 
+	_fps_label = _label(16, Color(1, 1, 1, 0.8))
+	_fps_label.add_theme_constant_override("outline_size", 4)
+	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_place(_fps_label, Control.PRESET_CENTER_BOTTOM, -60, -30, 60, -8)
+	root.add_child(_fps_label)
+
 	var touch := _is_touch()
 	_cut_hint = _hint("PRZYTNIJ", true, touch)
 	_place(_cut_hint, Control.PRESET_BOTTOM_LEFT, 28, -70, 300, -16)
@@ -551,6 +565,7 @@ func _update_hud() -> void:
 	_coins_label.text = "Monety: %d" % run.coins
 	_combo_label.visible = run.combo >= 2
 	_combo_label.text = "Combo x%d" % run.combo
+	_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
 
 
 ## Podpowiedź przycisku z narysowaną strzałką (czcionka webowa nie ma znaków strzałek).
