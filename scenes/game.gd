@@ -24,9 +24,9 @@ const CAM_ZOOM := 1.35
 
 enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }
 
-## Wersja pixel art: świat renderowany w niskiej rozdzielczości i powiększany bez wygładzania.
-static var pixel_mode := false
-const PIXEL_SIZE := Vector2i(426, 240)
+## Wydajność: świat rysowany w stałej rozdzielczości (zamiast pełnej rozdzielczości ekranu telefonu)
+## i powiększany z wygładzaniem. HUD zostaje ostry.
+const WORLD_RES := Vector2i(1024, 576)
 
 @export var demo := false
 
@@ -102,9 +102,7 @@ func _ready() -> void:
 	camera.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
-	_world = self
-	if pixel_mode:
-		_world = _make_pixel_viewport()
+	_world = _make_world_viewport()
 	var backdrop := Backdrop.new()
 	backdrop.camera = camera
 	backdrop.city = city
@@ -143,21 +141,18 @@ func _ready() -> void:
 		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [run.objective_target(), how], -1)
 
 
-func _make_pixel_viewport() -> SubViewport:
+func _make_world_viewport() -> SubViewport:
 	var sv := SubViewport.new()
-	sv.size = PIXEL_SIZE
+	sv.size = WORLD_RES
 	sv.size_2d_override = Vector2i(1280, 720)
 	sv.size_2d_override_stretch = true
-	sv.snap_2d_transforms_to_pixel = true
-	sv.snap_2d_vertices_to_pixel = true
-	sv.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(sv)
 	var layer := CanvasLayer.new()
 	layer.layer = -1
 	add_child(layer)
 	var view := TextureRect.new()
 	view.texture = sv.get_texture()
-	view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	view.stretch_mode = TextureRect.STRETCH_SCALE
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
