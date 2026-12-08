@@ -51,7 +51,7 @@ func _process(delta: float) -> void:
 
 
 const INK := Color("#3A2418")
-const MOUSTACHE := Color("#4A3A33")
+const MOUSTACHE := Color("#C9C3BB")
 const HAIR := Color("#9A928A")
 const TROUSERS := Color("#6B5A4A")
 const SCARF := Color("#E3A82B")
@@ -195,11 +195,9 @@ func _draw() -> void:
 	if arms_up:
 		var c := sin(t * 12.0)
 		_arm(back_sh, o + Vector2(-2 + c * 3.0, -68 - c * 4.0), SHIRT.darkened(0.12))
-	else:
-		_arm(back_sh, o + Vector2(-9 + swing, -22), SHIRT.darkened(0.12))
 
 	# tułów i fartuch
-	_e(o + Vector2(2, -32), Vector2(13, 15), SHIRT)
+	_e(o + Vector2(3, -33), Vector2(11, 14), SHIRT)
 	_p(PackedVector2Array([o + Vector2(-7, -40), o + Vector2(10, -40), o + Vector2(12, -28), o + Vector2(17, -12), o + Vector2(-13, -12), o + Vector2(-9, -28)]), OVERALL)
 	_p(PackedVector2Array([o + Vector2(-2, -27), o + Vector2(9, -27), o + Vector2(9, -20), o + Vector2(-2, -20)]), OVERALL.darkened(0.12))
 	if pocket:
@@ -213,9 +211,13 @@ func _draw() -> void:
 	_e(head + Vector2(-9, -3), Vector2(4.5, 6.5), HAIR)
 	_c(head + Vector2(-10, 0), 3.4, SKIN.darkened(0.06))
 	DrawUtil.ellipse(self, head + Vector2(2, 4), Vector2(3.5, 2.2), Color(0.95, 0.45, 0.4, 0.5))
-	DrawUtil.ellipse(self, head + Vector2(9, 7), Vector2(9, 3.2), MOUSTACHE, 18)
-	draw_circle(head + Vector2(17.5, 5), 2.6, MOUSTACHE)
-	draw_circle(head + Vector2(1, 5.5), 2.6, MOUSTACHE)
+	var m_dark := MOUSTACHE.darkened(0.25)
+	DrawUtil.ellipse(self, head + Vector2(9, 7.8), Vector2(9.4, 3.4), m_dark, 18)
+	draw_circle(head + Vector2(17.8, 5.6), 2.8, m_dark)
+	draw_circle(head + Vector2(0.8, 6.1), 2.8, m_dark)
+	DrawUtil.ellipse(self, head + Vector2(9, 7), Vector2(9, 3.0), MOUSTACHE, 18)
+	draw_circle(head + Vector2(17.5, 5), 2.5, MOUSTACHE)
+	draw_circle(head + Vector2(1, 5.5), 2.5, MOUSTACHE)
 	_c(head + Vector2(13, 1), 4.8, Color("#EE9A86"))
 	var eye := head + Vector2(6, -1)
 	if anim == "happy":
@@ -228,7 +230,7 @@ func _draw() -> void:
 			draw_circle(eye, 2.8, INK)
 			draw_circle(eye + Vector2(0.8, -0.8), 0.8, Color.WHITE)
 	var brow := 2.0 if anim == "sad" else (-1.5 if _shake > 0.1 or _cut_t > 0.0 else 0.0)
-	draw_line(eye + Vector2(-4, -5 + brow), eye + Vector2(3, -6 - brow), MOUSTACHE, 3.0)
+	draw_line(eye + Vector2(-4, -5 + brow), eye + Vector2(3, -6 - brow), MOUSTACHE.darkened(0.2), 3.2)
 	if anim == "sad":
 		DrawUtil.ellipse(self, head + Vector2(-6, -1 + fmod(t * 10.0, 6.0)), Vector2(2, 3), Color("#7CC6F2"), 8)
 	_e(head + Vector2(0, -12), Vector2(22, 4.5), HAT)
@@ -240,7 +242,11 @@ func _draw() -> void:
 		var c2 := sin(t * 12.0)
 		_arm(front_sh, o + Vector2(10 - c2 * 3.0, -70 + c2 * 4.0), SHIRT)
 	else:
+		# lewa ręka przez tułów do rączek sekatora, prawa z przodu
+		var hand2 := hand - dir * 7.0 + dir.orthogonal() * 2.0
+		_arm(o + Vector2(-3, -42), hand2, SHIRT.darkened(0.08))
 		_arm(front_sh, hand, SHIRT)
 		_shears(hand, dir, open * 0.8)
+		_c(hand2, 4.4, SKIN)
 		_c(hand, 4.4, SKIN)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
