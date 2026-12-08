@@ -13,8 +13,10 @@ const Ambient = preload("res://scripts/view/ambient.gd")
 const Atmosphere = preload("res://scripts/view/atmosphere.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 const StreetLife = preload("res://scripts/view/street_life.gd")
+const Finale = preload("res://scripts/view/finale.gd")
 
 const MENU_SCENE := "res://scenes/menu.tscn"
+const MAP_SCENE := "res://scenes/map.tscn"
 const LEVEL_RANK := {"street": 0, "b1": 1, "b2": 2, "roof": 3}
 const PLANTS_PER_FLOOR := {"street": Vector2i(1, 2), "b1": Vector2i(1, 3), "b2": Vector2i(1, 2), "roof": Vector2i(1, 3)}
 const LOOKAHEAD := 8
@@ -64,6 +66,10 @@ var _can_restart := false
 var _popup_stack := 0
 var _shake := 0.0
 var _demo_wait := 0.0
+var level_index := 0
+var atmosphere: Atmosphere
+var _cam_extra := Vector2.ZERO
+var _go_map := false
 
 var _hud_root: Control
 var _time_bar: ProgressBar
@@ -90,14 +96,27 @@ func _ready() -> void:
 	city = JsonData.load_dict("res://data/cities/rome.json")
 	cut_time = float(balance.get("cut_time", 0.25))
 	var levels: Array = city.get("levels", [])
-	level = levels[0] if not levels.is_empty() else {}
+	level_index = 0 if demo else clampi(Progress.current, 0, maxi(0, levels.size() - 1))
+	level = levels[level_index] if not levels.is_empty() else {}
 	level_species = level.get("species", ["lavender", "geranium", "rose"])
+	# wygląd dzielnicy: kolory kamienic, szyldy, ulice, niebo, zabytki w tle
+	var look: Dictionary = level.get("look", {})
+	for k in ["shops", "streets", "sky"]:
+		if look.has(k):
+			city[k] = look[k]
+	if look.has("palette"):
+		(city["palette"] as Dictionary).merge(look["palette"], true)
+	if level.has("monuments"):
+		city["monuments"] = level["monuments"]
+	city["district"] = level.get("name", city.get("district", ""))
 	# Zlecenia mają stały układ miasta (do opanowania na pamięć); demo w menu jest losowe.
 	if demo or not level.has("seed"):
 		rng.randomize()
 	else:
 		rng.seed = int(level["seed"])
-	run = RunState.new(balance.get("time", {}), balance.get("coins", {}), level.get("objective", {"type": "perfect_plants", "target": 20}))
+	var tcfg: Dictionary = (balance.get("time", {}) as Dictionary).duplicate()
+	tcfg.merge(level.get("time", {}), true)
+	run = RunState.new(tcfg, balance.get("coins", {}), level.get("objective", {"type": "perfect_plants", "target": 20}))
 
 	camera = Camera2D.new()
 	camera.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
@@ -129,8 +148,10 @@ func _ready() -> void:
 	_world.add_child(ambient)
 	fx = Node2D.new()
 	_world.add_child(fx)
-	var atmosphere := Atmosphere.new()
+	atmosphere = Atmosphere.new()
 	atmosphere.camera = camera
+	if level.has("tint"):
+		atmosphere.tint_color = Color(String(level["tint"]))
 	_world.add_child(atmosphere)
 	_world.add_child(camera)
 	camera.make_current()
@@ -147,8 +168,7 @@ func _ready() -> void:
 	_build_hud()
 	_update_hud()
 	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "Strzałka w LEWO – przytnij\nStrzałka w PRAWO – dalej"
-	_show_overlay("%s · %s" % [city.get("name", ""), city.get("district", "")],
-		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [run.objective_target(), how], -1)
+	_show_overlay("%d. %s" % [level_index + 1, city.get("district", "")], _intro_text(how), -1)
 
 
 func _make_world_viewport() -> SubViewport:
@@ -286,7 +306,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _press(action: String) -> void:
 	if state == State.FINISHED:
 		if _can_restart:
-			get_tree().reload_current_scene()
+			if _go_map:
+				get_tree().change_scene_to_file(MAP_SCENE)
+			else:
+				get_tree().reload_current_scene()
 		return
 	if state == State.READY:
 		_overlay.visible = false
@@ -300,7 +323,24 @@ func _press(action: String) -> void:
 
 
 func _go_menu() -> void:
-	get_tree().change_scene_to_file(MENU_SCENE)
+	get_tree().change_scene_to_file(MAP_SCENE)
+
+
+func _intro_text(how: String) -> String:
+	var t := "Idealnie przytnij %d roślin" % run.objective_target()
+	if run.max_errors() >= 0:
+		t += " · najwyżej %d błędy" % run.max_errors() if run.max_errors() < 5 else " · najwyżej %d błędów" % run.max_errors()
+	t += ".\n"
+	var fresh: Array = level.get("new", [])
+	var lines := []
+	for id in (level_species if level_index == 0 else fresh):
+		var sp: Dictionary = species.get(id, {})
+		var c := int(sp.get("cuts", 0))
+		var word := "cięć" if c == 0 or c >= 5 else ("cięcie" if c == 1 else "cięcia")
+		lines.append("%s – %d %s" % [sp.get("name", id), c, word])
+	if not lines.is_empty():
+		t += ("Rośliny: " if level_index == 0 else "Nowość! ") + ",  ".join(lines) + "\n"
+	return t + "\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % how
 
 
 # ---------------------------------------------------------------- pętla gry
@@ -326,9 +366,9 @@ func _process(delta: float) -> void:
 					_do_next()
 	_shake = move_toward(_shake, 0.0, delta * 3.0)
 	var shake_off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * _shake
-	camera.position = gardener.position + CAM_OFFSET
+	camera.position = gardener.position + CAM_OFFSET + _cam_extra
 	camera.offset = shake_off
-	if not demo:
+	if not demo and state != State.FINISHED:
 		_update_hud()
 
 
@@ -504,18 +544,173 @@ func _finish() -> void:
 	action_queue.clear()
 	gardener.set_anim("happy" if run.success else "sad")
 	_sfx("win" if run.success else "lose", 0.0)
-	var title := "Zlecenie wykonane!"
-	if not run.success:
-		title = "Za dużo błędów!" if run.fail_reason == "errors" else "Koniec czasu!"
 	var stars := run.compute_stars(balance.get("stars", {}))
-	var again := "Dotknij ekranu, aby zagrać ponownie" if _is_touch() else "Dowolny klawisz – jeszcze raz     Esc – menu"
-	var body := "Idealne rośliny: %d / %d\nBłędy: %d     Celność: %d%%\nNajlepsze combo: %d     Monety: %d\nCzas gry: %.1f s\n\n%s" % [
+	var levels: Array = city.get("levels", [])
+	var title := "Zlecenie wykonane!"
+	var again := ""
+	if run.success:
+		var first := Progress.record(String(level.get("id", "")), stars)
+		var has_next := level_index + 1 < levels.size()
+		Progress.last = {"level": level_index, "unlocked": first and has_next}
+		_go_map = true
+		if first and has_next:
+			title = "Odblokowano: %s!" % levels[level_index + 1].get("name", "")
+		elif not has_next:
+			title = "Rzym podbity!"
+		again = "Dotknij ekranu – mapa" if _is_touch() else "Dowolny klawisz – mapa"
+	else:
+		title = "Za dużo błędów!" if run.fail_reason == "errors" else "Koniec czasu!"
+		again = "Dotknij – jeszcze raz   ·   Mapa – przycisk u góry" if _is_touch() else "Dowolny klawisz – jeszcze raz     Esc – mapa"
+	var body := "Idealne rośliny: %d / %d\nBłędy: %d     Celność: %d%%\nNajlepsze combo: %d     Monety: %d\n\n%s" % [
 		run.perfect_count, run.objective_target(), run.errors(), roundi(run.accuracy() * 100.0),
-		run.best_combo, run.coins, run.elapsed, again]
-	await get_tree().create_timer(0.8).timeout
-	_show_overlay(title, body, stars)
-	await get_tree().create_timer(0.7).timeout
+		run.best_combo, run.coins, again]
+	if run.success:
+		await _celebrate()
+	else:
+		await _scold()
+	_show_overlay(title, body, 0)
+	for i in stars:
+		await get_tree().create_timer(0.35).timeout
+		_stars_shown = i + 1
+		_overlay_stars.queue_redraw()
+		_sfx("perfect", 0.0)
+	await get_tree().create_timer(0.5).timeout
 	_can_restart = true
+
+
+## Wygrana: sąsiedzi wychodzą na balkony i klaszczą, sypią się płatki, kamera odjeżdża, monety lecą do licznika.
+func _celebrate() -> void:
+	var sc := camera.get_screen_center_position()
+	var p := Finale.petals(sc + Vector2(0, -460), 1500.0)
+	fx.add_child(p)
+	p.emitting = true
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(self, "_cam_extra", Vector2(0, -90), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(camera, "zoom", Vector2(0.98, 0.98), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var sunset := atmosphere.tint.color.lerp(Color(1.0, 0.86, 0.78), 0.5)
+	tw.tween_property(atmosphere.tint, "color", sunset, 2.4)
+	var spots := _balcony_spots(4)
+	var nrng := RandomNumberGenerator.new()
+	nrng.randomize()
+	for i in spots.size():
+		var n := Finale.Neighbor.new()
+		n.setup(nrng, false)
+		n.position = spots[i]
+		n.scale = Vector2(1.0, 0.0)
+		plant_layer.add_child(n)
+		var nt := n.create_tween()
+		nt.tween_interval(0.25 + i * 0.3)
+		nt.tween_callback(_sfx.bind("bloom", 0.1))
+		nt.tween_property(n, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_coins_fly()
+	await get_tree().create_timer(2.6).timeout
+	p.emitting = false
+
+
+## Przegrana: wkurzony sąsiad krzyczy z balkonu, a doniczka spada na bruk.
+func _scold() -> void:
+	var spots := _balcony_spots(1)
+	if not spots.is_empty():
+		var nrng := RandomNumberGenerator.new()
+		nrng.randomize()
+		var n := Finale.Neighbor.new()
+		n.setup(nrng, true)
+		n.position = spots[0]
+		n.scale = Vector2(1.0, 0.0)
+		plant_layer.add_child(n)
+		var bubble := Label.new()
+		bubble.text = "Mamma mia!"
+		bubble.add_theme_font_size_override("font_size", 24)
+		bubble.add_theme_color_override("font_color", Color("#3B2A1A"))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(1, 1, 1, 0.95)
+		sb.set_corner_radius_all(14)
+		sb.set_content_margin_all(8)
+		bubble.add_theme_stylebox_override("normal", sb)
+		bubble.position = Vector2(-70, -160)
+		bubble.modulate.a = 0.0
+		n.add_child(bubble)
+		var nt := n.create_tween()
+		nt.tween_property(n, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		nt.tween_callback(_sfx.bind("error", 0.0))
+		nt.tween_property(bubble, "modulate:a", 1.0, 0.15)
+	# doniczka z balkonu leci w dół
+	if idx < views.size() and String(floor_of[idx]) != "street":
+		var v: Node2D = views[idx]
+		var ft := v.create_tween()
+		ft.tween_interval(0.5)
+		ft.tween_callback(_sfx.bind("jump", 0.0))
+		ft.tween_property(v, "position:y", 6.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		ft.parallel().tween_property(v, "rotation", 1.4, 0.55)
+		ft.tween_callback(func():
+			_puff(v.position, 12)
+			_sfx("damage", 0.0)
+			_shake = 0.6
+			v.visible = false)
+	await get_tree().create_timer(1.9).timeout
+
+
+## Miejsca na balkonach (obok doniczek) w pobliżu ogrodnika – tam pojawiają się sąsiedzi.
+func _balcony_spots(n: int) -> Array:
+	var out: Array = []
+	var gx := gardener.position.x
+	var order := range(views.size())
+	order.sort_custom(func(a, b): return absf(views[a].position.x - gx) < absf(views[b].position.x - gx))
+	for i in order:
+		if out.size() >= n:
+			break
+		if String(floor_of[i]) == "street" or i == idx:
+			continue
+		var pos: Vector2 = views[i].position + Vector2(38, 0)
+		if absf(pos.x - gx) > 560.0:
+			continue
+		var far := true
+		for o in out:
+			if o.distance_to(pos) < 120.0:
+				far = false
+		if far:
+			out.append(pos)
+	return out
+
+
+func _coins_fly() -> void:
+	var total := run.coins
+	var start := _world_to_hud(gardener.position + Vector2(0, -60))
+	var target := _coins_label.get_global_rect().get_center() + Vector2(60, 0)
+	var shown := [0]
+	var n := 10
+	for i in n:
+		var c := Control.new()
+		c.size = Vector2(22, 22)
+		c.position = start - Vector2(11, 11)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.draw.connect(func():
+			c.draw_circle(Vector2(11, 11), 11.0, Color("#8A5A00"))
+			c.draw_circle(Vector2(11, 11), 9.0, Color("#FFD34A"))
+			c.draw_circle(Vector2(8, 8), 3.0, Color("#FFF1A8")))
+		c.visible = false
+		_hud_root.add_child(c)
+		var mid := start.lerp(target, 0.5) + Vector2(randf_range(-120, 120), randf_range(-160, -60))
+		var tw := c.create_tween()
+		tw.tween_interval(0.6 + i * 0.09)
+		tw.tween_callback(func(): c.visible = true)
+		tw.tween_method(_coin_path.bind(c, start, mid, target), 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func():
+			shown[0] = roundi(float(total) * float(i + 1) / float(n))
+			_coins_label.text = "Monety: %d" % shown[0]
+			_sfx("click", 0.15)
+			c.queue_free())
+	_coins_label.text = "Monety: 0"
+
+
+func _coin_path(t: float, c: Control, a: Vector2, m: Vector2, b: Vector2) -> void:
+	c.position = a.lerp(m, t).lerp(m.lerp(b, t), t) - Vector2(11, 11)
+
+
+func _world_to_hud(p: Vector2) -> Vector2:
+	var sc := camera.get_screen_center_position()
+	var v := (p - sc) * camera.zoom + Vector2(640, 360)
+	return v * (get_viewport_rect().size / Vector2(1280, 720))
 
 
 # ---------------------------------------------------------------- efekty
@@ -603,7 +798,7 @@ func _build_hud() -> void:
 
 	_goal_label = _label(28, Color.WHITE)
 	_goal_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_goal_label, Control.PRESET_CENTER_TOP, -220, 20, 220, 64)
+	_place(_goal_label, Control.PRESET_CENTER_TOP, -330, 20, 330, 64)
 	root.add_child(_goal_label)
 
 	_coins_label = _label(28, Color("#FFE27A"))
@@ -616,7 +811,7 @@ func _build_hud() -> void:
 	root.add_child(_combo_label)
 
 	_menu_btn = Button.new()
-	_menu_btn.text = "Menu"
+	_menu_btn.text = "Mapa"
 	_menu_btn.focus_mode = Control.FOCUS_NONE
 	_menu_btn.add_theme_font_size_override("font_size", 22)
 	var mb := StyleBoxFlat.new()
@@ -722,6 +917,8 @@ func _update_hud() -> void:
 	else:
 		_time_fill.bg_color = Color("#5CC46A")
 	_goal_label.text = "Idealne: %d / %d" % [run.perfect_count, run.objective_target()]
+	if run.max_errors() >= 0:
+		_goal_label.text += "   Błędy: %d / %d" % [run.errors(), run.max_errors()]
 	_coins_label.text = "Monety: %d" % run.coins
 	_combo_label.visible = run.combo >= 2
 	_combo_label.text = "Combo x%d" % run.combo

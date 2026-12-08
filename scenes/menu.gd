@@ -2,7 +2,7 @@ extends Node
 ## Menu główne. W tle ogrodnik sam pielęgnuje rośliny (scena gry w trybie demo).
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const VERSION := "etap 3.7 · węższa ulica · M – wycisz"
+const VERSION := "etap 4.0 · mapa Rzymu · M – wycisz"
 
 var _title: Label
 var _how: PanelContainer
@@ -146,7 +146,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _play() -> void:
 	Audio.play("click", 0.0)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	get_tree().change_scene_to_file("res://scenes/map.tscn")
 
 
 func _toggle_music() -> void:

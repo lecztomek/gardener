@@ -14,6 +14,7 @@ config/icon="res://icon.svg"
 [autoload]
 
 Audio="*res://scripts/autoload/audio.gd"
+Progress="*res://scripts/autoload/progress.gd"
 
 [display]
 

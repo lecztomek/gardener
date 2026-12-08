@@ -83,7 +83,7 @@
 	"levels": [
 		{
 			"id": "rome_1",
-			"name": "Zlecenie 1",
+			"name": "Trastevere",
 			"seed": 11021,
 			"species": [
 				"lavender",
@@ -92,8 +92,446 @@
 			],
 			"objective": {
 				"type": "perfect_plants",
-				"target": 20
-			}
+				"target": 15,
+				"max_errors": 4
+			},
+			"time": {
+				"start": 14,
+				"max": 18,
+				"perfect_bonus": 1.8
+			},
+			"tint": "#FFF8EC",
+			"monuments": [
+				"st_peters",
+				"colosseum",
+				"pantheon",
+				"vittoriano"
+			],
+			"map": [
+				300,
+				590
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#E3A857",
+						"#C8633C",
+						"#E89A6B",
+						"#F0C987",
+						"#D9824A",
+						"#B5562F",
+						"#EDB97A"
+					]
+				},
+				"shops": [
+					"TRATTORIA",
+					"OSTERIA",
+					"VINI E OLI",
+					"FORNO"
+				],
+				"streets": [
+					"VIA DELLA LUNGARETTA",
+					"VICOLO DEL CINQUE",
+					"PIAZZA DI SANTA MARIA",
+					"VIA DELLA SCALA"
+				],
+				"sky": {
+					"top": "#6FB8EC",
+					"bottom": "#FFE3B8"
+				}
+			},
+			"new": []
+		},
+		{
+			"id": "rome_2",
+			"name": "Ghetto",
+			"seed": 11022,
+			"species": [
+				"lavender",
+				"geranium",
+				"rose",
+				"cactus"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 18,
+				"max_errors": 4
+			},
+			"time": {
+				"start": 14,
+				"max": 18,
+				"perfect_bonus": 1.7
+			},
+			"tint": "#FFF6E6",
+			"monuments": [
+				"vittoriano",
+				"pantheon",
+				"colosseum",
+				"st_peters"
+			],
+			"map": [
+				560,
+				585
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#D9B48A",
+						"#C99A6B",
+						"#E6CFA8",
+						"#B88A5E",
+						"#DDBB8E"
+					]
+				},
+				"shops": [
+					"FORNO BOCCIONE",
+					"PASTICCERIA",
+					"GIUDIA",
+					"CAFFÈ"
+				],
+				"streets": [
+					"VIA DEL PORTICO D'OTTAVIA",
+					"PIAZZA MATTEI",
+					"VIA DELLA REGINELLA"
+				],
+				"sky": {
+					"top": "#5FAEE8",
+					"bottom": "#FFDDA8"
+				}
+			},
+			"new": [
+				"cactus"
+			]
+		},
+		{
+			"id": "rome_3",
+			"name": "Colosseo",
+			"seed": 11023,
+			"species": [
+				"geranium",
+				"rose",
+				"cactus",
+				"hydrangea"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 20,
+				"max_errors": 3
+			},
+			"time": {
+				"start": 13,
+				"max": 17,
+				"perfect_bonus": 1.6,
+				"under_penalty": 1.5,
+				"over_penalty": 2.5
+			},
+			"tint": "#FFF3DE",
+			"monuments": [
+				"colosseum",
+				"vittoriano",
+				"colosseum",
+				"pantheon"
+			],
+			"map": [
+				880,
+				600
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#E8C08A",
+						"#D9A066",
+						"#F0D2A0",
+						"#C98850",
+						"#E3B47A"
+					]
+				},
+				"shops": [
+					"GELATERIA",
+					"SOUVENIR",
+					"PIZZERIA",
+					"BAR"
+				],
+				"streets": [
+					"VIA SAN GIOVANNI IN LATERANO",
+					"VIA DEI FORI IMPERIALI",
+					"VIA CELIO VIBENNA"
+				],
+				"sky": {
+					"top": "#4FA8E8",
+					"bottom": "#FFD9A0"
+				}
+			},
+			"new": [
+				"hydrangea"
+			]
+		},
+		{
+			"id": "rome_4",
+			"name": "Monti",
+			"seed": 11024,
+			"species": [
+				"lavender",
+				"cactus",
+				"hydrangea",
+				"lemon",
+				"geranium"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 22,
+				"max_errors": 3
+			},
+			"time": {
+				"start": 13,
+				"max": 17,
+				"perfect_bonus": 1.5,
+				"under_penalty": 1.5,
+				"over_penalty": 2.5
+			},
+			"tint": "#FFF1DA",
+			"monuments": [
+				"colosseum",
+				"pantheon",
+				"vittoriano",
+				"st_peters"
+			],
+			"map": [
+				1010,
+				400
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#B95C3F",
+						"#9E4A33",
+						"#D07A52",
+						"#C9683F",
+						"#E09A6B",
+						"#8E3F2B"
+					]
+				},
+				"shops": [
+					"VINTAGE",
+					"ENOTECA",
+					"LIBRERIA",
+					"ALIMENTARI"
+				],
+				"streets": [
+					"VIA DEI SERPENTI",
+					"VIA PANISPERNA",
+					"VIA DEL BOSCHETTO",
+					"PIAZZA MADONNA DEI MONTI"
+				],
+				"sky": {
+					"top": "#4FA0E0",
+					"bottom": "#FFD49A"
+				}
+			},
+			"new": [
+				"lemon"
+			]
+		},
+		{
+			"id": "rome_5",
+			"name": "Campo de' Fiori",
+			"seed": 11025,
+			"species": [
+				"sunflower",
+				"rose",
+				"hydrangea",
+				"lemon",
+				"cactus",
+				"geranium"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 24,
+				"max_errors": 3
+			},
+			"time": {
+				"start": 12,
+				"max": 16,
+				"perfect_bonus": 1.45,
+				"under_penalty": 1.5,
+				"over_penalty": 2.5
+			},
+			"tint": "#FFEBD2",
+			"monuments": [
+				"pantheon",
+				"st_peters",
+				"vittoriano",
+				"colosseum"
+			],
+			"map": [
+				730,
+				420
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#F2C46A",
+						"#E8A24E",
+						"#F5D58E",
+						"#DE8E45",
+						"#EFB65E"
+					]
+				},
+				"shops": [
+					"FIORAIO",
+					"FRUTTA",
+					"FORNO",
+					"ENOTECA"
+				],
+				"streets": [
+					"CAMPO DE' FIORI",
+					"VIA DEI CAPPELLARI",
+					"VIA DEL PELLEGRINO",
+					"PIAZZA FARNESE"
+				],
+				"sky": {
+					"top": "#5EA4DE",
+					"bottom": "#FFC98A"
+				}
+			},
+			"new": [
+				"sunflower"
+			]
+		},
+		{
+			"id": "rome_6",
+			"name": "Piazza Navona",
+			"seed": 11026,
+			"species": [
+				"rose",
+				"hydrangea",
+				"lemon",
+				"bonsai",
+				"sunflower",
+				"cactus"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 26,
+				"max_errors": 2
+			},
+			"time": {
+				"start": 12,
+				"max": 16,
+				"perfect_bonus": 1.35,
+				"under_penalty": 2.0,
+				"over_penalty": 3.0
+			},
+			"tint": "#FFE2CC",
+			"monuments": [
+				"pantheon",
+				"st_peters",
+				"colosseum",
+				"vittoriano"
+			],
+			"map": [
+				640,
+				250
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#E8A77A",
+						"#F0C29A",
+						"#D98A5E",
+						"#F3D3B0",
+						"#C97A50"
+					]
+				},
+				"shops": [
+					"CAFFÈ",
+					"GELATERIA",
+					"ARTISTA",
+					"TARTUFO"
+				],
+				"streets": [
+					"PIAZZA NAVONA",
+					"VIA DEI CORONARI",
+					"VIA DEL GOVERNO VECCHIO",
+					"VIA DELLA PACE"
+				],
+				"sky": {
+					"top": "#6A9AD8",
+					"bottom": "#FFB87A"
+				}
+			},
+			"new": [
+				"bonsai"
+			]
+		},
+		{
+			"id": "rome_7",
+			"name": "Watykan",
+			"seed": 11027,
+			"species": [
+				"olive",
+				"bonsai",
+				"lemon",
+				"hydrangea",
+				"rose",
+				"geranium",
+				"cactus",
+				"lavender"
+			],
+			"objective": {
+				"type": "perfect_plants",
+				"target": 30,
+				"max_errors": 2
+			},
+			"time": {
+				"start": 12,
+				"max": 15,
+				"perfect_bonus": 1.3,
+				"combo_bonus": 2.0,
+				"under_penalty": 2.0,
+				"over_penalty": 3.0
+			},
+			"tint": "#F4D9D2",
+			"monuments": [
+				"st_peters",
+				"st_peters",
+				"pantheon",
+				"colosseum"
+			],
+			"map": [
+				300,
+				190
+			],
+			"look": {
+				"palette": {
+					"facades": [
+						"#EADBC0",
+						"#D9C3A0",
+						"#F2E6D0",
+						"#C9AE88",
+						"#E0CDAE"
+					]
+				},
+				"shops": [
+					"ROSARI",
+					"ARTE SACRA",
+					"PIZZERIA",
+					"CAFFÈ"
+				],
+				"streets": [
+					"VIA DELLA CONCILIAZIONE",
+					"BORGO PIO",
+					"VIA DI PORTA ANGELICA",
+					"BORGO VITTORIO"
+				],
+				"sky": {
+					"top": "#7C8CC8",
+					"bottom": "#F7A98A"
+				}
+			},
+			"new": [
+				"olive"
+			]
 		}
 	],
 	"monuments": [

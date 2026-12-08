@@ -5,6 +5,9 @@
 		{"id": "rose", "name": "Róża", "cuts": 3, "foliage": "#3F7D3A", "flower": "#E0457B", "shape": "rose"},
 		{"id": "hydrangea", "name": "Hortensja", "cuts": 4, "foliage": "#4A8C4E", "flower": "#6FA8E8", "shape": "cluster"},
 		{"id": "bonsai", "name": "Bonsai", "cuts": 5, "foliage": "#2F6B3A", "flower": "#F2B8C6", "shape": "bonsai"},
+		{"id": "lemon", "name": "Cytryna", "cuts": 3, "foliage": "#3C7A3E", "flower": "#F5D547", "shape": "lemon"},
+		{"id": "sunflower", "name": "Słonecznik", "cuts": 1, "foliage": "#5E9B3E", "flower": "#F6C431", "shape": "sunflower"},
+		{"id": "olive", "name": "Oliwka", "cuts": 4, "foliage": "#8FA58A", "flower": "#4B3A55", "shape": "olive"},
 		{"id": "cactus", "name": "Kaktus", "cuts": 0, "foliage": "#5FA060", "flower": "#F5D547", "shape": "cactus"}
 	]
 }

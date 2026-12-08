@@ -253,6 +253,36 @@ func _draw_shape(ci: CanvasItem, shape: String, fol: Color, flw: Color, k: float
 			if k > 0.05:
 				for c in [Vector2(-18, -33), Vector2(-9, -31), Vector2(12, -29), Vector2(-4, -45), Vector2(6, -44)]:
 					ci.draw_circle(c, 1.5 + 1.5 * k, flw)
+		"lemon":
+			ci.draw_line(Vector2(0, 0), Vector2(0, -22), fol if flat else Color("#7A5233"), 5.0 if not flat else 7.0)
+			DrawUtil.ellipse(ci, Vector2(0, -38), Vector2(22, 19), fol)
+			DrawUtil.ellipse(ci, Vector2(-12, -30), Vector2(10, 9), fol)
+			DrawUtil.ellipse(ci, Vector2(12, -31), Vector2(10, 9), fol)
+			if not flat:
+				DrawUtil.ellipse(ci, Vector2(-6, -46), Vector2(9, 5), hi)
+			for c in [Vector2(-11, -32), Vector2(9, -40), Vector2(2, -27), Vector2(-4, -48), Vector2(14, -28)]:
+				DrawUtil.ellipse(ci, c, Vector2(2.6 + 2.0 * k, 2.0 + 1.5 * k), flw, 10)
+				if not flat and k > 0.3:
+					ci.draw_circle(c + Vector2(-1, -1), 1.0, flw.lightened(0.4))
+		"sunflower":
+			ci.draw_line(Vector2(0, 0), Vector2(1, -52), fol, 3.0 if not flat else 5.0)
+			DrawUtil.ellipse(ci, Vector2(-8, -18), Vector2(9, 4.5), fol)
+			DrawUtil.ellipse(ci, Vector2(8, -28), Vector2(9, 4.5), fol)
+			var hc := Vector2(1, -58)
+			var pr := 6.0 + 7.0 * k
+			for j in 12:
+				var a := TAU * float(j) / 12.0
+				DrawUtil.ellipse(ci, hc + Vector2(cos(a), sin(a)) * pr, Vector2(3.5 + 1.5 * k, 3.5 + 1.5 * k), flw, 8)
+			ci.draw_circle(hc, 3.0 + 4.0 * k, fol.darkened(0.55) if not flat else fol)
+		"olive":
+			ci.draw_polyline(PackedVector2Array([Vector2(0, 0), Vector2(4, -10), Vector2(-3, -20), Vector2(2, -30)]), fol if flat else Color("#8A7560"), 5.0 if not flat else 7.0)
+			for c in [Vector2(-14, -32), Vector2(12, -30), Vector2(0, -44), Vector2(-6, -36), Vector2(8, -40)]:
+				DrawUtil.ellipse(ci, c, Vector2(12, 7), fol)
+			if not flat:
+				for c in [Vector2(-16, -34), Vector2(10, -32), Vector2(-2, -47)]:
+					DrawUtil.ellipse(ci, c, Vector2(7, 2.2), hi.lightened(0.15), 10)
+			for c in [Vector2(-10, -28), Vector2(14, -26), Vector2(4, -38), Vector2(-4, -42)]:
+				DrawUtil.ellipse(ci, c, Vector2(1.6 + 1.2 * k, 2.2 + 1.4 * k), flw, 8)
 		_:  # round – pelargonia
 			DrawUtil.ellipse(ci, Vector2(-11, -14), Vector2(14, 12), fol)
 			DrawUtil.ellipse(ci, Vector2(11, -14), Vector2(14, 12), fol)

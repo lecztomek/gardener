@@ -3,11 +3,13 @@ extends Node2D
 ##.
 
 var camera: Camera2D
+var tint_color := Color(1.0, 0.975, 0.93)
+var tint: CanvasModulate
 
 
 func _ready() -> void:
-	var tint := CanvasModulate.new()
-	tint.color = Color(1.0, 0.975, 0.93)
+	tint = CanvasModulate.new()
+	tint.color = tint_color
 	add_child(tint)
 
 	var layer := CanvasLayer.new()
