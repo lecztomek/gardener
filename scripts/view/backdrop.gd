@@ -107,6 +107,11 @@ class Layer extends Node2D:
 	const TILE := 1600.0
 	const REF_Y := -190.0
 	const DU = preload("res://scripts/view/draw_util.gd")
+	const BK = preload("res://scripts/view/baked.gd")
+	const BAKE := 0.6
+	const BOUNDS := {"clouds": Vector2(-660, -180), "skyline": Vector2(-450, 90), "hills": Vector2(-330, 400), "roofs": Vector2(-450, 90)}
+	var static_tile := false  # true = ta instancja rysuje jeden kafel do zapieczenia
+	var _baked := {}
 	var k := 0.5
 	var kind := "hills"
 	var seed_base := 0
@@ -117,7 +122,7 @@ class Layer extends Node2D:
 	var _drift := 0.0
 
 	func _process(delta: float) -> void:
-		if camera == null or not camera.is_inside_tree():
+		if static_tile or camera == null or not camera.is_inside_tree():
 			return
 		if kind == "clouds":
 			_drift += delta * 12.0
@@ -127,10 +132,33 @@ class Layer extends Node2D:
 		var t := Vector2i(floori((cam.x - hw - position.x) / TILE), floori((cam.x + hw - position.x) / TILE))
 		if t != _tiles:
 			_tiles = t
-			queue_redraw()
+			_sync_tiles()
+
+	## Każdy kafel tła rysowany raz do tekstury (1 wywołanie rysowania na kafel).
+	func _sync_tiles() -> void:
+		for i in _baked.keys():
+			if i < _tiles.x or i > _tiles.y:
+				(_baked[i] as Node).queue_free()
+				_baked.erase(i)
+		for i in range(_tiles.x, _tiles.y + 1):
+			if _baked.has(i):
+				continue
+			var tl = get_script().new()
+			tl.static_tile = true
+			tl.k = k
+			tl.kind = kind
+			tl.seed_base = seed_base
+			tl.c = c
+			tl.city = city
+			tl._tiles = Vector2i(i, i)
+			var b: Vector2 = BOUNDS.get(kind, Vector2(-450, 400))
+			var bk = BK.new()
+			bk.setup(tl, Rect2(i * TILE - 200.0, b.x, TILE + 400.0, b.y - b.x), BAKE)
+			add_child(bk)
+			_baked[i] = bk
 
 	func _draw() -> void:
-		if _tiles.x > _tiles.y:
+		if not static_tile or _tiles.x > _tiles.y:
 			return
 		if kind == "hills":
 			_hill_ground()
