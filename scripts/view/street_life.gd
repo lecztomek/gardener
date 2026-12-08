@@ -9,11 +9,16 @@ const SKINS := [Color("#F2C29B"), Color("#E0A57E"), Color("#C68863"), Color("#8D
 const CLOTH := [Color("#E8573C"), Color("#3E7BB8"), Color("#F2B33D"), Color("#6AA35B"), Color("#B85C9E"), Color("#F4F1E8"), Color("#2F4858")]
 const HAIRS := [Color("#2B1B14"), Color("#6B4A33"), Color("#C9A04F"), Color("#9A928A"), Color("#1E1A18")]
 const CARS := [Color("#9ED3C6"), Color("#F2E8D5"), Color("#E8423F"), Color("#F2C14E"), Color("#7FB3E0")]
-const PEOPLE := 7
+const PEOPLE := 5
+const NEAR := 1.32  # pierwszy plan: bliżej kamery = większe
+const PAR := 1.25  # paralaksa pierwszego planu
+const NEAR_Y := 212.0
+const SHADE := Color(0.78, 0.76, 0.82)
 const RANGE := 1150.0
 
 var camera: Camera2D
 var front: Node2D  # warstwa przed ogrodnikiem (pojazdy)
+var crowd: Node2D  # pierwszy plan przed pojazdami (przechodnie)
 var _people: Array = []
 var _cars: Array = []
 var _rng := RandomNumberGenerator.new()
@@ -24,7 +29,8 @@ func _ready() -> void:
 	var cx := _cam_x()
 	for i in PEOPLE:
 		var p := _make_person(i)
-		p.position = Vector2(cx + _rng.randf_range(-RANGE * 0.8, RANGE * 0.8), _rng.randf_range(4.0, 12.0))
+		p.get_meta("d")["px"] = cx + _rng.randf_range(-RANGE * 0.8, RANGE * 0.8)
+		p.position.y = NEAR_Y + _rng.randf_range(-6.0, 6.0)
 		_people.append(p)
 	for i in 3:
 		var c := _make_vehicle(i)
@@ -41,15 +47,17 @@ func _process(delta: float) -> void:
 	for p in _people:
 		var d: Dictionary = p.get_meta("d")
 		d["t"] = float(d["t"]) + delta
-		p.position.x += float(d["v"]) * delta
+		d["px"] = float(d["px"]) + float(d["v"]) * delta
+		var px: float = d["px"]
+		p.position.x = cx + (px - cx) * PAR
 		var step := int(float(d["t"]) * float(d["rate"])) % 2
 		(d["a"] as Node2D).visible = step == 0
 		(d["b"] as Node2D).visible = step == 1
 		(d["body"] as Node2D).position.y = -absf(sin(float(d["t"]) * float(d["rate"]) * PI)) * 2.0
-		if absf(p.position.x - cx) > RANGE:
+		if absf(px - cx) > RANGE:
 			# wraca z drugiej strony kadru, idzie w losową stronę
-			var side := -signf(p.position.x - cx)
-			p.position.x = cx + side * (RANGE - 20.0)
+			var side := -signf(px - cx)
+			d["px"] = cx + side * (RANGE - 20.0)
 			var dir := -side if _rng.randf() < 0.7 else side
 			_set_dir(p, dir)
 	for c in _cars:
@@ -64,7 +72,7 @@ func _process(delta: float) -> void:
 func _set_dir(p: Node2D, dir: float) -> void:
 	var d: Dictionary = p.get_meta("d")
 	d["v"] = absf(float(d["v"])) * dir
-	p.scale.x = dir
+	p.scale = Vector2(dir * NEAR, NEAR)
 
 
 # ------------------------------------------------------------------ przechodnie
@@ -93,9 +101,10 @@ func _make_person(i: int) -> Node2D:
 		body.add_child(bk)
 		frames.append(bk)
 	var speed := _rng.randf_range(32.0, 55.0) * (0.75 if kind == "nonna" or kind == "priest" else 1.0)
-	root.set_meta("d", {"t": _rng.randf() * 2.0, "v": speed, "rate": speed / 14.0, "a": frames[0], "b": frames[1], "body": body})
+	root.modulate = SHADE
+	root.set_meta("d", {"px": 0.0, "t": _rng.randf() * 2.0, "v": speed, "rate": speed / 14.0, "a": frames[0], "b": frames[1], "body": body})
 	_set_dir(root, 1.0 if _rng.randf() < 0.5 else -1.0)
-	add_child(root)
+	(crowd if crowd else self).add_child(root)
 	return root
 
 

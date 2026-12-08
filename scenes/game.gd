@@ -115,12 +115,15 @@ func _ready() -> void:
 	life.camera = camera
 	var traffic := Node2D.new()
 	life.front = traffic
+	var crowd := Node2D.new()
+	life.crowd = crowd
 	_world.add_child(life)
 	plant_layer = Node2D.new()
 	_world.add_child(plant_layer)
 	gardener = GardenerView.new()
 	_world.add_child(gardener)
 	_world.add_child(traffic)
+	_world.add_child(crowd)
 	ambient = Ambient.new()
 	ambient.camera = camera
 	_world.add_child(ambient)
