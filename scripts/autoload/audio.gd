@@ -23,7 +23,7 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_music = AudioStreamPlayer.new()
-	_music.volume_db = -7.0
+	_music.volume_db = -10.0
 	add_child(_music)
 
 

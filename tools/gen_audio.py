@@ -167,60 +167,85 @@ def sfx():
 
 # ---------------------------------------------------------------- muzyka
 
+def accordion(freqs, dur, vol=1.0):
+    """Akordeon „musette”: trzy lekko rozstrojone stroiki dają typowe włoskie drżenie."""
+    t = t_axis(dur)
+    out = np.zeros(len(t))
+    for f in freqs:
+        for det in (1.0, 1.0055, 0.9947):
+            for k in range(1, 7):
+                out += np.sin(2 * np.pi * f * det * k * t + k) / (k ** 1.3)
+    e = np.minimum(1.0, t / 0.12) * np.minimum(1.0, (dur - t) / 0.15)
+    swell = 0.85 + 0.15 * np.sin(np.pi * t / dur)
+    return out * e * swell * vol / max(1, len(freqs))
+
+
+def mandolin(freq, dur, vol=1.0):
+    """Mandolina: podwójna struna (dwie lekko rozstrojone), szarpnięcie kostką."""
+    a = pluck(freq, dur, 0.994, 0.85)
+    b = pluck(freq * 1.003, dur, 0.994, 0.85)
+    return (a + b) * 0.5 * vol
+
+
+# Walc w a-moll w duchu neapolitańskiej serenady (własna kompozycja).
+CH = {
+    "Am": [57, 60, 64], "Dm": [62, 65, 57], "E7": [56, 59, 62, 64], "G7": [55, 59, 62, 65],
+    "C": [55, 60, 64], "F": [57, 60, 65], "A7": [57, 61, 64, 67],
+}
+BASS = {"Am": 45, "Dm": 38, "E7": 40, "G7": 43, "C": 36, "F": 41, "A7": 45}
+SONG = [
+    ("Am", [(76, 2), (77, .5), (76, .5)]), ("Am", [(72, 3)]), ("Dm", [(74, 1), (77, 1), (81, 1)]), ("Am", [(76, 3)]),
+    ("E7", [(76, 1), (74, 1), (71, 1)]), ("E7", [(68, 1), (71, 1), (74, 1)]), ("Am", [(72, 2), (71, .5), (69, .5)]), ("Am", [(69, 3)]),
+    ("Am", [(76, 2), (77, .5), (76, .5)]), ("Am", [(81, 3)]), ("Dm", [(81, 1), (79, .5), (77, .5), (74, 1)]), ("Am", [(76, 2), (72, 1)]),
+    ("Dm", [(74, 1), (77, 1), (74, 1)]), ("E7", [(71, 1), (68, 1), (71, 1)]), ("Am", [(69, 3)]), ("A7", [(73, 1), (76, 1), (79, 1)]),
+    ("Dm", [(77, 2), (76, .5), (74, .5)]), ("Dm", [(74, 3)]), ("G7", [(74, 1), (71, 1), (67, 1)]), ("C", [(72, 3)]),
+    ("F", [(72, 1), (77, 1), (81, 1)]), ("E7", [(80, 2), (76, 1)]), ("Am", [(76, 1), (72, 1), (69, 1)]), ("E7", [(71, 3)]),
+    ("Dm", [(77, 2), (76, .5), (74, .5)]), ("Dm", [(81, 3)]), ("G7", [(79, 1), (77, 1), (74, 1)]), ("C", [(76, 3)]),
+    ("F", [(77, 1), (76, 1), (74, 1)]), ("E7", [(74, 1), (71, 1), (68, 1)]), ("Am", [(69, 3)]), ("E7", [(68, 1), (71, 1), (74, 1)]),
+]
+
+
 def music():
-    bpm = 126
+    bpm = 104
     beat = 60.0 / bpm
-    bars = 16
-    total = bars * 4 * beat
-    mix = np.zeros(int((total + 2.0) * SR))
-    # D – G – A – D – Bm – G – A – D (x2, druga połowa z wariacją melodii)
-    prog = [(62, "M"), (67, "M"), (69, "M"), (62, "M"), (71, "m"), (67, "M"), (69, "M"), (62, "M")]
-
-    def chord(root, q):
-        return [root, root + (4 if q == "M" else 3), root + 7]
-
-    mel_rng = np.random.default_rng(11)
-    for bar in range(bars):
-        root, q = prog[bar % 8]
-        tones = chord(root, q)
-        t0 = bar * 4 * beat
-        # bas „um-pa”: bas na 1 i 3, akord na 2 i 4
-        place(mix, pluck(midi(root - 24), beat * 1.6, 0.995, 0.3) * 0.9, t0)
-        place(mix, pluck(midi(root - 24 + 7), beat * 1.6, 0.995, 0.3) * 0.8, t0 + 2 * beat)
-        for b in (1, 3):
-            for k, n in enumerate(tones):
-                place(mix, pluck(midi(n - 12), beat * 0.9, 0.99, 0.6) * 0.28, t0 + b * beat + k * 0.012)
-        # tamburyn na „i”
-        for e in range(8):
-            if e % 2 == 1:
-                tam = noise(0.08) * env(int(0.08 * SR), 0.001, sustain_curve=7)
-                place(mix, tam * (0.22 if e != 7 else 0.32), t0 + e * beat / 2)
-        # melodia mandoliny (ósemki, czasem tremolo na długiej nucie)
-        scale = [62, 64, 66, 67, 69, 71, 73, 74, 76, 78, 79, 81]
-        cur = scale.index(tones[0] + 12) if tones[0] + 12 in scale else 7
-        for e in range(8):
-            if bar >= 8 and e % 4 == 3 and mel_rng.random() < 0.5:
-                continue
-            target_tones = [s for s in scale if (s % 12) in [x % 12 for x in tones]]
-            if e % 2 == 0:
-                cand = min(target_tones, key=lambda s: abs(scale.index(s) - cur) + mel_rng.random() * 2)
-                cur = scale.index(cand)
+    bar_len = 3 * beat
+    total = len(SONG) * bar_len
+    mix = np.zeros(int((total + 3.0) * SR))
+    for bar, (ch, mel) in enumerate(SONG):
+        t0 = bar * bar_len
+        tones = CH[ch]
+        # gitara: bas na „raz”, akord na „dwa, trzy”
+        root = BASS[ch]
+        place(mix, pluck(midi(root if bar % 2 == 0 else root + 7 - (12 if root + 7 > 47 else 0)), beat * 1.8, 0.996, 0.25) * 0.75, t0)
+        for b in (1, 2):
+            for k, n in enumerate(tones[:3]):
+                place(mix, pluck(midi(n - 12 if n > 60 else n), beat * 0.8, 0.99, 0.35) * 0.16, t0 + b * beat + k * 0.018)
+        # akordeon: miękka plama akordu przez cały takt (co drugi takt w drugiej połowie – oddech)
+        if bar >= 8 or bar % 2 == 0:
+            place(mix, accordion([midi(n) for n in tones[:3]], bar_len * (1.0 if bar >= 8 else 2.0) - 0.05, 0.09), t0)
+        # mandolina: długie nuty tremolo, krótkie – pojedyncze szarpnięcia
+        at = t0
+        for n, d in mel:
+            dur = d * beat
+            if d >= 2:
+                r = 0.0
+                step = 1.0 / 13.0
+                i = 0
+                while r < dur - 0.05:
+                    v = 0.32 + 0.06 * np.sin(i * 1.7) + (0.12 if i == 0 else 0.0)
+                    place(mix, mandolin(midi(n), 0.2, v), at + r)
+                    r += step
+                    i += 1
             else:
-                cur = int(np.clip(cur + mel_rng.choice([-1, 1, 1, 2, -2]), 0, len(scale) - 1))
-            n = scale[cur] + (0 if bar < 8 else 0)
-            at = t0 + e * beat / 2
-            if e == 6 and bar % 2 == 1:
-                for r in range(4):  # tremolo
-                    place(mix, pluck(midi(n), beat * 0.3, 0.993, 0.9) * 0.42, at + r * beat / 4)
-                break
-            place(mix, pluck(midi(n), beat * 0.6, 0.993, 0.9) * 0.5, at)
-    mix = reverb(mix, 0.2)
+                place(mix, mandolin(midi(n), min(dur + 0.25, 0.9), 0.5), at)
+            at += dur
+    mix = reverb(mix, 0.28)
     # płynna pętla: ogon dodany na początek
     n = int(total * SR)
     loop = mix[:n].copy()
     tail = mix[n:]
     loop[: len(tail)] += tail
-    wav = write_wav("music_rome.wav", loop, 0.7)
+    wav = write_wav("music_rome.wav", loop, 0.6)
     ogg = os.path.join(OUT, "music_rome.ogg")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav, "-c:a", "libvorbis", "-q:a", "4", ogg], check=True)
     os.remove(wav)
@@ -228,6 +253,8 @@ def music():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    sfx()
+    import sys
+    if "--music-only" not in sys.argv:
+        sfx()
     music()
     print("ok:", sorted(os.listdir(OUT)))
