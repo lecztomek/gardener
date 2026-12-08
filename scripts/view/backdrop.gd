@@ -62,6 +62,12 @@ func _ready() -> void:
 	# wielkie, rozpoznawalne zabytki – wystają ponad dachy, zawsze któryś jest w kadrze
 	var stone := DrawUtil.color_of(pal.get("monument"), Color("#E8D5B5"))
 	_add(_layer("monuments", 0.8, 61, {"base": stone.lerp(haze, 0.18), "haze": haze, "bronze": Color("#5F7566").lerp(haze, 0.2)}))
+	if String(city.get("hero", "")) != "":
+		var hl := HeroLayer.new()
+		hl.camera = camera
+		hl.city = city
+		hl.c = {"base": stone.lerp(haze, 0.1).darkened(0.04), "haze": haze, "bronze": Color("#5F7566").lerp(haze, 0.15)}
+		add_child(hl)
 	_add(_layer("hills", 0.68, 37, {"hill": hills.lerp(haze, 0.3), "tree": trees.lerp(haze, 0.3), "haze": haze, "brick": Color("#C99A7A").lerp(haze, 0.4)}))
 	_add(_layer("roofs", 0.5, 51, {"facades": facades, "roof": roof, "haze": haze}))
 	var birds := Birds.new()
@@ -87,6 +93,44 @@ func _layer(kind: String, k: float, seed_base: int, colors: Dictionary) -> Node2
 # ------------------------------------------------------------------ słońce
 
 ## Gwiazdy o zmierzchu – migoczą przez zmianę przezroczystości całego węzła (bez przerysowania).
+## Wielki zabytek dzielnicy: jeden zapieczony obraz, który prawie nie przesuwa się z kamerą,
+## więc przez cały poziom góruje nad dachami.
+class HeroLayer extends Node2D:
+	const K := 0.93
+	const BK = preload("res://scripts/view/baked.gd")
+	var camera: Camera2D
+	var city: Dictionary
+	var c: Dictionary
+	var _x0 := NAN
+	var _w := 400.0
+	var _base := 0.0
+
+	func _ready() -> void:
+		var sc := float(city.get("hero_scale", 1.8))
+		var id := String(city.get("hero", ""))
+		_w = float({"colosseum": 440.0, "st_peters": 340.0, "navona": 600.0, "vittoriano": 300.0, "pantheon": 270.0}.get(id, 400.0)) * sc
+		# wierzchołek zabytku ok. y = -370 przy ogrodniku na ulicy – reszta chowa się za kamienicami
+		var hgt := float({"colosseum": 232.0, "st_peters": 392.0, "navona": 400.0, "vittoriano": 232.0, "pantheon": 196.0}.get(id, 260.0)) * sc
+		_base = -370.0 + hgt
+		var art = Layer.new()
+		art.static_tile = true
+		art.kind = "hero"
+		art.c = c
+		art.city = city
+		art._tiles = Vector2i(0, 0)
+		var bk := BK.new()
+		bk.setup(art, Rect2(-60, -420 * sc - 40, _w + 120, 420 * sc + 120), 0.6)
+		add_child(bk)
+
+	func _process(_delta: float) -> void:
+		if camera == null or not camera.is_inside_tree():
+			return
+		var cam := camera.get_screen_center_position()
+		if is_nan(_x0):
+			_x0 = cam.x * (1.0 - K) + 140.0 - _w * 0.5
+		position = Vector2(cam.x * K + _x0, _base - 56.0 + (cam.y + 190.0) * 0.8)
+
+
 class Stars extends Control:
 	var _t := 0.0
 
@@ -204,6 +248,11 @@ class Layer extends Node2D:
 					_tile_clouds(r, x0)
 				"monuments":
 					_tile_monuments(i, x0)
+				"hero":
+					var sc := float(city.get("hero_scale", 1.8))
+					draw_set_transform(Vector2(0, 0), 0.0, Vector2(sc, sc))
+					_landmark(String(city.get("hero", "")), 0.0, c["base"])
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				"skyline":
 					_tile_skyline(r, x0, i)
 				"hills":
@@ -263,26 +312,17 @@ class Layer extends Node2D:
 			return
 		var base: Color = c["base"]
 		var hero := String(city.get("hero", ""))
-		if hero != "":
-			base = base.darkened(0.06)
 		for j in 2:
 			var id := String(list[posmod(tile * 2 + j, list.size())])
 			var px := x0 + 120.0 + j * 800.0
 			var sc := 1.15
 			if hero != "":
-				# dzielnica z wielkim zabytkiem: on dominuje kafel, drugi zabytek mniejszy i dalej
-				if j == 1:
+				# wielki zabytek ma osobną warstwę – tu tylko jeden mniejszy, inny zabytek na kafel
+				if j == 1 or id == hero:
 					continue
-				id = hero
-				sc = float(city.get("hero_scale", 1.8))
-				var hw: float = {"colosseum": 440.0, "st_peters": 340.0, "navona": 600.0, "vittoriano": 300.0, "pantheon": 270.0}.get(hero, 400.0)
-				px = x0 + (TILE - hw * sc) * 0.5
 			# łagodne wzgórze pod zabytkiem
-			if hero != "" and j == 0:
-				pass
-			else:
-				_e(Vector2(px + 220.0, -170.0), Vector2(360.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
-			var base_y := -70.0 if (hero != "" and j == 0) else -250.0
+			_e(Vector2(px + 220.0, -170.0), Vector2(360.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
+			var base_y := -250.0
 			draw_set_transform(Vector2(px, base_y), 0.0, Vector2(sc, sc))
 			_landmark(id, 0.0, base)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
