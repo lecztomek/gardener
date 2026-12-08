@@ -1,6 +1,6 @@
 extends Node2D
 ## Klimat obrazu: ciepły filtr, promienie słońca, unoszący się pyłek, winieta (warstwa ekranu)
-## oraz pierwszy plan (słupki i krzesła przy ulicy), który przesuwa się SZYBCIEJ niż kamera – efekt głębi.
+##.
 
 var camera: Camera2D
 
@@ -9,11 +9,6 @@ func _ready() -> void:
 	var tint := CanvasModulate.new()
 	tint.color = Color(1.0, 0.975, 0.93)
 	add_child(tint)
-
-	var fg := Foreground.new()
-	fg.camera = camera
-	fg.z_index = 20
-	add_child(fg)
 
 	var layer := CanvasLayer.new()
 	layer.layer = 5
@@ -110,36 +105,3 @@ class Motes extends Control:
 			draw_texture_rect(_dot, Rect2(m["p"] - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1, 1, 1, a))
 
 
-## Pierwszy plan: ciemne sylwetki słupków i kawiarnianych krzeseł na samym dole kadru.
-class Foreground extends Node2D:
-	const TILE := 1400.0
-	const K := -0.45  # ujemne = szybciej niż świat
-	var camera: Camera2D
-	var _tiles := Vector2i(1 << 30, -(1 << 30))
-
-	func _process(_delta: float) -> void:
-		if camera == null or not camera.is_inside_tree():
-			return
-		var cam := camera.get_screen_center_position()
-		position = Vector2(cam.x * K, 0)
-		var hw := get_viewport_rect().size.x * 0.5 / camera.zoom.x + 200.0
-		var t := Vector2i(floori((cam.x - hw - position.x) / TILE), floori((cam.x + hw - position.x) / TILE))
-		if t != _tiles:
-			_tiles = t
-			queue_redraw()
-
-	func _draw() -> void:
-		if _tiles.x > _tiles.y:
-			return
-		var col := Color(0.18, 0.12, 0.1, 0.92)
-		for i in range(_tiles.x, _tiles.y + 1):
-			var r := RandomNumberGenerator.new()
-			r.seed = hash(Vector2i(77, i))
-			var x := float(i) * TILE + r.randf_range(0, 300)
-			while x < float(i + 1) * TILE:
-				var y := 112.0
-				draw_rect(Rect2(x - 9, y - 66, 18, 66), col)
-				draw_circle(Vector2(x, y - 66), 11.0, col)
-				draw_rect(Rect2(x - 12, y - 50, 24, 6), col.lightened(0.15))
-				draw_circle(Vector2(x - 3, y - 70), 3.0, col.lightened(0.25))
-				x += r.randf_range(260, 520)
