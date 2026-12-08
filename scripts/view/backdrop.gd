@@ -51,7 +51,7 @@ func _ready() -> void:
 	_add(_layer("clouds", 0.93, 11, {"haze": haze}))
 	_add(_layer("skyline", 0.86, 23, {"base": skyline.lerp(haze, 0.35), "haze": haze}))
 	_add(_layer("hills", 0.68, 37, {"hill": hills.lerp(haze, 0.3), "tree": trees.lerp(haze, 0.3), "haze": haze, "brick": Color("#C99A7A").lerp(haze, 0.4)}))
-	_add(_layer("roofs", 0.42, 51, {"facades": facades, "roof": roof, "haze": haze}))
+	_add(_layer("roofs", 0.5, 51, {"facades": facades, "roof": roof, "haze": haze}))
 	var birds := Birds.new()
 	birds.camera = camera
 	add_child(birds)
@@ -322,9 +322,12 @@ class Layer extends Node2D:
 		var roof: Color = (c["roof"] as Color).lerp(haze, 0.35)
 		var x := x0
 		while x < x0 + TILE:
-			var w := r.randf_range(90, 180)
-			var h := r.randf_range(260, 520)
-			var f := Color.html(String(facades[r.randi() % facades.size()])).lerp(haze, 0.42).darkened(0.05)
+			if r.randf() < 0.3:
+				x += r.randf_range(120, 260)  # przerwa – widać dalsze plany
+				continue
+			var w := r.randf_range(90, 170)
+			var h := r.randf_range(170, 300)
+			var f := Color.html(String(facades[r.randi() % facades.size()])).lerp(haze, 0.5)
 			draw_rect(Rect2(x, -h, w, h + 60), f)
 			draw_rect(Rect2(x + w - 8, -h, 8, h + 60), f.darkened(0.1))
 			# okna – rzadkie, część zapalonych
@@ -348,7 +351,7 @@ class Layer extends Node2D:
 				draw_colored_polygon(PackedVector2Array([Vector2(x + w * 0.28, -h - 70), Vector2(x + w * 0.72, -h - 70), Vector2(x + w * 0.5, -h - 96)]), roof)
 			if r.randf() < 0.4:
 				draw_rect(Rect2(x + w * 0.2, -h - 30, 12, 26), f.darkened(0.12))
-			x += w + r.randf_range(-20, 10)
+			x += w + r.randf_range(0, 40)
 
 
 # ------------------------------------------------------------------ ptaki

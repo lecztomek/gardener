@@ -119,15 +119,8 @@ class Foreground extends Node2D:
 			var x := float(i) * TILE + r.randf_range(0, 300)
 			while x < float(i + 1) * TILE:
 				var y := 112.0
-				if r.randf() < 0.6:
-					# słupek uliczny
-					draw_rect(Rect2(x - 9, y - 70, 18, 70), col)
-					draw_circle(Vector2(x, y - 70), 11.0, col)
-					draw_rect(Rect2(x - 12, y - 52, 24, 6), col.lightened(0.15))
-				else:
-					# krzesło kawiarniane
-					draw_line(Vector2(x, y), Vector2(x + 4, y - 50), col, 4.0)
-					draw_line(Vector2(x + 30, y), Vector2(x + 28, y - 26), col, 4.0)
-					draw_rect(Rect2(x, y - 30, 32, 6), col)
-					draw_arc(Vector2(x + 6, y - 66), 14.0, PI * 0.5, PI * 1.5, 10, col, 4.0)
+				draw_rect(Rect2(x - 9, y - 66, 18, 66), col)
+				draw_circle(Vector2(x, y - 66), 11.0, col)
+				draw_rect(Rect2(x - 12, y - 50, 24, 6), col.lightened(0.15))
+				draw_circle(Vector2(x - 3, y - 70), 3.0, col.lightened(0.25))
 				x += r.randf_range(260, 520)

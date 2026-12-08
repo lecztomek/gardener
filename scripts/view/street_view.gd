@@ -4,7 +4,7 @@ extends Node2D
 
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 const BuildingView = preload("res://scripts/view/building_view.gd")
-const BALCONY_Y := -110.0
+const FLOOR_H := 110.0
 
 var city: Dictionary = {}
 var buildings: Array = []
@@ -42,27 +42,42 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 	var props: Dictionary = city.get("props", {})
 	var w := rng.randf_range(300.0, 420.0)
 	var heights := [250.0, 360.0, 470.0]
+	var h: float = heights[rng.randi() % heights.size()]
+	var tiles := rng.randf() < 0.45
+	var sign := _pick_text("shops", rng) if rng.randf() < 0.55 else ""
 	var b := {
 		"x": x,
 		"w": w,
-		"h": heights[rng.randi() % heights.size()],
+		"h": h,
 		"facade": Color.html(_pick("facades", rng, "#E8A15C")),
 		"shutters": Color.html(_pick("shutters", rng, "#3E7B5E")),
 		"awning": Color.html(_pick("awnings", rng, "#D1495B")),
-		"sign": _pick_text("shops", rng) if rng.randf() < 0.55 else "",
-		"plaque": _pick_text("streets", rng) if rng.randf() < float(props.get("plaque", 0.0)) else "",
-		"tiles": rng.randf() < 0.55,
+		"sign": sign,
+		"plaque": _pick_text("streets", rng) if sign == "" and rng.randf() < float(props.get("plaque", 0.0)) * 1.6 else "",
+		"tiles": tiles,
 		"ivy": rng.randf() < float(props.get("ivy", 0.0)),
 		"vespa": Color.html(["#9ED3C6", "#E8423F", "#F2E8D5", "#7FB3E0"][rng.randi() % 4]) if rng.randf() < float(props.get("vespa", 0.0)) else null,
 		"nasone": false,
-		"balcony_l": x + 28.0,
-		"balcony_r": x + w - 28.0,
-		"balcony_y": BALCONY_Y,
+		"balconies": [],
+		"floors": {},
 		"seed": rng.randi(),
 		"lamp_x": NAN,
 		"ground_l": x - 1500.0,
 		"ground_r": x + w + 1500.0,
 	}
+	# poziomy, po których chodzi ogrodnik: ulica, balkony, płaski dach
+	var floors: Dictionary = b["floors"]
+	floors["street"] = {"l": x - 20.0, "r": x + w + 20.0, "y": 0.0}
+	var b1 := {"l": x + 28.0, "r": x + w - 28.0, "y": -FLOOR_H}
+	b["balconies"].append(b1)
+	floors["b1"] = b1
+	if h >= 360.0 and rng.randf() < 0.75:
+		var inset := rng.randf_range(30.0, 70.0)
+		var b2 := {"l": x + inset, "r": x + w - inset, "y": -FLOOR_H * 2.0}
+		b["balconies"].append(b2)
+		floors["b2"] = b2
+	if not tiles and h <= 360.0:
+		floors["roof"] = {"l": x + 14.0, "r": x + w - 14.0, "y": -h - 14.0}
 	if not buildings.is_empty():
 		var prev: Dictionary = buildings.back()
 		var prev_end: float = prev["x"] + prev["w"]
@@ -78,6 +93,33 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 	add_child(v)
 	_nodes.append(v)
 	return b
+
+
+## Drabina przy ostatnio dodanej kamienicy (rysowana raz, usuwana razem z kamienicą).
+func add_ladder(lx: float, top: float, bottom: float) -> void:
+	var l := Ladder.new()
+	l.x = lx
+	l.top = top
+	l.bottom = bottom
+	_nodes.back().add_child(l)
+
+
+class Ladder extends Node2D:
+	var x := 0.0
+	var top := 0.0
+	var bottom := 0.0
+
+	func _draw() -> void:
+		var wood := Color("#9A6A3A")
+		var dark := wood.darkened(0.3)
+		draw_line(Vector2(x - 11, bottom), Vector2(x - 11, top - 26), dark, 6.0)
+		draw_line(Vector2(x + 11, bottom), Vector2(x + 11, top - 26), dark, 6.0)
+		draw_line(Vector2(x - 11, bottom), Vector2(x - 11, top - 26), wood, 4.0)
+		draw_line(Vector2(x + 11, bottom), Vector2(x + 11, top - 26), wood, 4.0)
+		var y := bottom - 12.0
+		while y > top - 22.0:
+			draw_line(Vector2(x - 11, y), Vector2(x + 11, y), wood.lightened(0.1), 3.0)
+			y -= 15.0
 
 
 ## Usuwa najstarszą kamienicę (poza ekranem).

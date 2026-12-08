@@ -62,6 +62,9 @@ func _draw() -> void:
 			lean = 0.12
 		"hop":
 			leg = 0.0
+		"climb":
+			leg = sin(_t * 12.0) * 0.8
+			arms_up = true
 		"happy":
 			bob = absf(sin(_t * 9.0)) * 8.0
 			arms_up = true

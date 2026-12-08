@@ -21,5 +21,14 @@
 	"landmarks": ["colosseum", "st_peters", "pantheon", "obelisk", "bell_tower", "dome"],
 	"landmarks_first": ["colosseum", "st_peters"],
 	"mid": ["umbrella_pine", "cypress", "aqueduct"],
-	"props": { "vespa": 0.35, "nasone": 0.2, "ivy": 0.4, "plaque": 0.5 }
+	"props": { "vespa": 0.35, "nasone": 0.2, "ivy": 0.4, "plaque": 0.5 },
+	"levels": [
+		{
+			"id": "rome_1",
+			"name": "Zlecenie 1",
+			"seed": 11021,
+			"species": ["lavender", "geranium", "rose"],
+			"objective": { "type": "perfect_plants", "target": 20 }
+		}
+	]
 }

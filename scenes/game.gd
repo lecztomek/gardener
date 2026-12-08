@@ -14,8 +14,8 @@ const Atmosphere = preload("res://scripts/view/atmosphere.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
 
 const MENU_SCENE := "res://scenes/menu.tscn"
-const PROTO_SPECIES := ["lavender", "geranium", "rose"]
-const OBJECTIVE := {"type": "perfect_plants", "target": 20}
+const LEVEL_RANK := {"street": 0, "b1": 1, "b2": 2, "roof": 3}
+const PLANTS_PER_FLOOR := {"street": Vector2i(1, 2), "b1": Vector2i(1, 3), "b2": Vector2i(1, 2), "roof": Vector2i(1, 3)}
 const LOOKAHEAD := 8
 const MAX_QUEUE := 8
 const STAND_OFFSET := Vector2(-36, 0)
@@ -29,12 +29,16 @@ enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }
 var balance: Dictionary
 var species: Dictionary
 var city: Dictionary
+var level: Dictionary
+var level_species: Array = []
 var run: RunState
 var state := State.READY
 var plants: Array = []
 var views: Array = []
 var stands: Array = []
 var building_of: Array = []
+var floor_of: Array = []
+var ladder_of: Array = []
 var idx := 0
 var action_queue: Array = []
 var cut_time := 0.25
@@ -78,8 +82,15 @@ func _ready() -> void:
 	species = JsonData.load_species()
 	city = JsonData.load_dict("res://data/cities/rome.json")
 	cut_time = float(balance.get("cut_time", 0.25))
-	rng.randomize()
-	run = RunState.new(balance.get("time", {}), balance.get("coins", {}), OBJECTIVE)
+	var levels: Array = city.get("levels", [])
+	level = levels[0] if not levels.is_empty() else {}
+	level_species = level.get("species", ["lavender", "geranium", "rose"])
+	# Zlecenia mają stały układ miasta (do opanowania na pamięć); demo w menu jest losowe.
+	if demo or not level.has("seed"):
+		rng.randomize()
+	else:
+		rng.seed = int(level["seed"])
+	run = RunState.new(balance.get("time", {}), balance.get("coins", {}), level.get("objective", {"type": "perfect_plants", "target": 20}))
 
 	camera = Camera2D.new()
 	camera.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
@@ -119,7 +130,7 @@ func _ready() -> void:
 	_update_hud()
 	var how := "Dotknij LEWEJ strony ekranu – przytnij\nDotknij PRAWEJ strony – dalej" if _is_touch() else "Strzałka w LEWO – przytnij\nStrzałka w PRAWO – dalej"
 	_show_overlay("%s · %s" % [city.get("name", ""), city.get("district", "")],
-		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [OBJECTIVE["target"], how], -1)
+		"Idealnie przytnij %d roślin.\nKażdy gatunek wymaga innej liczby cięć – zapamiętaj je!\n\n%s\n\nNaciśnij dowolny klawisz, aby zacząć" % [run.objective_target(), how], -1)
 
 
 func _is_touch() -> bool:
@@ -135,23 +146,61 @@ func _ensure_lookahead() -> void:
 
 func _add_building() -> void:
 	var b := street.make_building(_next_x, rng)
-	var building_index := street.buildings.size() - 1
-	var n := rng.randi_range(1, 3)
-	for i in n:
-		var sp: Dictionary = species[PROTO_SPECIES[rng.randi() % PROTO_SPECIES.size()]]
-		var p := Plant.new(sp)
-		p.first_on_balcony = i == 0
-		p.last_on_balcony = i == n - 1
-		var t := float(i + 1) / float(n + 1)
-		var pos := Vector2(lerpf(float(b["balcony_l"]) + 40.0, float(b["balcony_r"]), t), float(b["balcony_y"]))
-		plants.append(p)
-		stands.append(pos + STAND_OFFSET)
-		building_of.append(building_index)
-		var v := PlantView.new()
-		v.setup(sp, plants.size() * 7 + rng.randi() % 50)
-		v.position = pos
-		plant_layer.add_child(v)
-		views.append(v)
+	var bi := street.buildings.size() - 1
+	var floors: Dictionary = b["floors"]
+	# które poziomy kamienicy odwiedzamy: ulica (przed lokalem), balkony, dach
+	var chosen: Array = []
+	for key in ["street", "b1", "b2", "roof"]:
+		if not floors.has(key):
+			continue
+		if key == "street" and String(b["sign"]) == "":
+			continue
+		var chance := 0.75 if key == "b1" else 0.5
+		if rng.randf() < chance:
+			chosen.append(key)
+	if chosen.is_empty():
+		chosen.append("b1")
+	# kolejność: zaczynamy od poziomu najbliższego temu, na którym jest ogrodnik
+	var asc := floor_of.is_empty() or int(LEVEL_RANK[floor_of.back()]) < 2
+	chosen.sort_custom(func(a, c): return LEVEL_RANK[a] < LEVEL_RANK[c] if asc else LEVEL_RANK[a] > LEVEL_RANK[c])
+
+	var prev_key := ""
+	for key in chosen:
+		var f: Dictionary = floors[key]
+		var lim: Vector2i = PLANTS_PER_FLOOR[key]
+		var n := rng.randi_range(lim.x, lim.y)
+		var lo := float(f["l"]) + 40.0
+		var hi := float(f["r"])
+		if key == "street":
+			lo = float(b["x"]) + 60.0
+			hi = float(b["x"]) + float(b["w"]) * 0.75
+		for i in n:
+			var sp: Dictionary = species[level_species[rng.randi() % level_species.size()]]
+			var p := Plant.new(sp)
+			p.first_on_balcony = i == 0
+			p.last_on_balcony = i == n - 1
+			var t := float(i + 1) / float(n + 1)
+			var pos := Vector2(lerpf(lo, hi, t), float(f["y"]))
+			var stand := pos + STAND_OFFSET
+			var lx := NAN
+			if i == 0 and prev_key != "" and LEVEL_RANK[key] > LEVEL_RANK[prev_key]:
+				# wejście po drabinie z niższego poziomu tej samej kamienicy
+				var below: Dictionary = floors[prev_key]
+				var ol := maxf(float(below["l"]), float(f["l"]))
+				var orr := minf(float(below["r"]), float(f["r"]))
+				lx = clampf(stand.x - 40.0, ol + 14.0, orr - 14.0)
+				street.add_ladder(lx, float(f["y"]), float(below["y"]))
+			plants.append(p)
+			stands.append(stand)
+			building_of.append(bi)
+			floor_of.append(key)
+			ladder_of.append(lx)
+			var v := PlantView.new()
+			v.setup(sp, plants.size() * 7 + rng.randi() % 50)
+			v.position = pos
+			plant_layer.add_child(v)
+			views.append(v)
+		prev_key = key
 	_next_x += float(b["w"]) + rng.randf_range(60.0, 110.0)
 
 
@@ -314,33 +363,69 @@ func _move_to(i: int) -> void:
 	_tween = create_tween()
 	var from := gardener.position
 	var target: Vector2 = stands[i]
+	var key_a: String = floor_of[i - 1]
+	var key_b: String = floor_of[i]
 	if building_of[i] == building_of[i - 1]:
-		gardener.set_anim("walk")
-		_tween.tween_property(gardener, "position", target, maxf(from.distance_to(target) / 380.0, 0.12))
+		if key_a == key_b:
+			_walk(from, target)
+		elif target.y < from.y:
+			var lx: float = ladder_of[i]
+			var foot := Vector2(lx, from.y)
+			var top := Vector2(lx, target.y)
+			_walk(from, foot)
+			_tween.tween_callback(gardener.set_anim.bind("climb"))
+			_tween.tween_property(gardener, "position", top, absf(top.y - foot.y) / 300.0)
+			_walk(top, target)
+		else:
+			_jump(from, target, 40.0)
 	else:
-		var a: Dictionary = street.buildings[building_of[i - 1]]
-		var b: Dictionary = street.buildings[building_of[i]]
-		var edge_a := Vector2(float(a["balcony_r"]) - 4.0, from.y)
-		var edge_b := Vector2(float(b["balcony_l"]) + 4.0, target.y)
-		gardener.set_anim("run")
-		ambient.puff(from, 3)
-		_tween.tween_property(gardener, "position", edge_a, maxf(from.distance_to(edge_a) / 620.0, 0.05))
-		_tween.tween_callback(gardener.set_anim.bind("hop"))
-		_tween.tween_method(_hop_step.bind(edge_a, edge_b), 0.0, 1.0, 0.38)
-		_tween.tween_callback(_landed.bind(edge_b))
-		_tween.tween_property(gardener, "position", target, maxf(edge_b.distance_to(target) / 620.0, 0.05))
+		var fa: Dictionary = street.buildings[building_of[i - 1]]["floors"][key_a]
+		var fb: Dictionary = street.buildings[building_of[i]]["floors"][key_b]
+		if key_a == "street" and key_b == "street":
+			_walk(from, target)
+		else:
+			var edge_a := Vector2(float(fa["r"]) - 4.0, from.y)
+			if key_a == "street":
+				edge_a = Vector2(float(fb["l"]) - 30.0, 0.0)
+			var edge_b := Vector2(float(fb["l"]) + 4.0, target.y)
+			if key_b == "street":
+				edge_b = Vector2(edge_a.x + 70.0, 0.0)
+			edge_b.x = minf(edge_b.x, target.x)
+			edge_a.x = minf(edge_a.x, edge_b.x - 20.0)
+			edge_a.x = maxf(edge_a.x, from.x)
+			gardener.set_anim("run")
+			ambient.puff(from, 3)
+			_walk(from, edge_a)
+			_jump(edge_a, edge_b, 70.0)
+			_walk(edge_b, target)
 	_tween.tween_callback(_arrived)
 
 
-func _hop_step(t: float, a: Vector2, b: Vector2) -> void:
+func _walk(a: Vector2, b: Vector2) -> void:
+	var d := a.distance_to(b)
+	if d < 1.0:
+		return
+	var running := d > 160.0
+	_tween.tween_callback(gardener.set_anim.bind("run" if running else "walk"))
+	_tween.tween_property(gardener, "position", b, maxf(d / (620.0 if running else 380.0), 0.06))
+
+
+func _jump(a: Vector2, b: Vector2, height: float) -> void:
+	var dy := absf(b.y - a.y)
+	_tween.tween_callback(gardener.set_anim.bind("hop"))
+	_tween.tween_method(_hop_step.bind(a, b, height + dy * 0.35), 0.0, 1.0, 0.36 + dy / 700.0)
+	_tween.tween_callback(_landed.bind(b))
+
+
+func _hop_step(t: float, a: Vector2, b: Vector2, height: float) -> void:
 	var p := a.lerp(b, t)
-	p.y -= 4.0 * 70.0 * t * (1.0 - t)
+	p.y -= 4.0 * height * t * (1.0 - t)
 	gardener.position = p
 
 
 func _landed(at: Vector2) -> void:
 	gardener.land()
-	gardener.set_anim("run")
+	gardener.set_anim("idle")
 	ambient.puff(at, 6)
 
 

@@ -167,10 +167,10 @@ func _draw_building() -> void:
 			var sx1 := sx - 8 + (s + 1) * (sw + 16) / stripes
 			draw_colored_polygon(PackedVector2Array([Vector2(sx0 + 6, ay - 20), Vector2(sx1 + 6, ay - 20), Vector2(sx1, ay + 6), Vector2(sx0, ay + 6)]), c)
 			draw_circle(Vector2((sx0 + sx1) * 0.5, ay + 6), (sx1 - sx0) * 0.5, c)
-		# szyld
+		# szyld nad witryną (pod markizą)
 		var font := _font()
-		draw_rect(Rect2(sx + 10, ay - 46, sw - 20, 24), aw.darkened(0.35))
-		draw_string(font, Vector2(sx + 10, ay - 28), sign, HORIZONTAL_ALIGNMENT_CENTER, sw - 20, 17, Color("#F7E7B4"))
+		draw_rect(Rect2(sx + 8, -78, sw * 0.6, 22), aw.darkened(0.45))
+		draw_string(font, Vector2(sx + 8, -61), sign, HORIZONTAL_ALIGNMENT_CENTER, sw * 0.6, 16, Color("#F7E7B4"))
 	else:
 		var door_x := x + w * 0.5
 		draw_rect(Rect2(door_x - 26, -70, 52, 70), trim.darkened(0.05))
@@ -183,8 +183,8 @@ func _draw_building() -> void:
 	if plaque != "":
 		var font2 := _font()
 		var pw := float(font2.get_string_size(plaque, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x) + 18.0
-		var px2 := x + 22.0
-		var py2 := -180.0 if h > 260.0 else -150.0
+		var px2 := x + 26.0
+		var py2 := -66.0
 		var plate := StyleBoxFlat.new()
 		plate.bg_color = Color("#F4F1EA")
 		plate.set_corner_radius_all(4)
@@ -226,10 +226,11 @@ func _draw_building() -> void:
 	if b["nasone"]:
 		_draw_nasone(Vector2(x - 26.0, 0))
 
-	# balkon
-	var bl: float = b["balcony_l"]
-	var br: float = b["balcony_r"]
-	var by: float = b["balcony_y"]
+	for bal in b["balconies"]:
+		_draw_balcony(float(bal["l"]), float(bal["r"]), float(bal["y"]), trim)
+
+
+func _draw_balcony(bl: float, br: float, by: float, trim: Color) -> void:
 	draw_rect(Rect2(bl - 8, by + 10, br - bl + 16, 18), Color(0, 0, 0, 0.12))
 	draw_rect(Rect2(bl - 8, by, br - bl + 16, 10), trim.darkened(0.08))
 	draw_rect(Rect2(bl - 8, by, br - bl + 16, 3), trim.lightened(0.2))
