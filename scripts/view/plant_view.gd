@@ -21,6 +21,7 @@ var _squash := 0.0
 var _glow := 0.0
 var _bloom_k := 0.0  # 0..1 płynne otwieranie kwiatów
 var _hop := 0.0
+var _pop := 0.0
 var _leaves: Array = []
 var _sparkles: Array = []
 var _foliage := Color.GREEN
@@ -49,12 +50,20 @@ func set_bloomed() -> void:
 	bloomed = true
 	_glow = 1.0
 	_hop = 1.0
+	_pop = 1.0
 	_burst(10, Color(1.0, 0.95, 0.5))
 
 
 func set_damaged() -> void:
 	damaged = true
 	bloomed = false
+	_squash = 1.0
+	for i in 7:
+		_leaves.append({
+			"p": Vector2(randf_range(-18, 18), randf_range(-75, -45)),
+			"v": Vector2(randf_range(-70, 70), randf_range(-120, -30)),
+			"r": randf() * TAU, "w": randf_range(-10, 10), "life": 1.3, "petal": true,
+		})
 
 
 func on_confirmed(ok: bool) -> void:
@@ -75,6 +84,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	_squash = move_toward(_squash, 0.0, delta * 5.0)
 	_hop = move_toward(_hop, 0.0, delta * 3.0)
+	_pop = move_toward(_pop, 0.0, delta * 2.5)
 	_bloom_k = move_toward(_bloom_k, 1.0 if bloomed else 0.0, delta * 4.0)
 	if not bloomed:
 		_glow = move_toward(_glow, 0.0, delta * 2.0)
@@ -110,7 +120,8 @@ func _draw() -> void:
 	draw_rect(Rect2(-14, -22, 4, 18), POT.lightened(0.15))
 
 	var sq := 1.0 + _squash * 0.14
-	draw_set_transform(Vector2(0, -27 + hop_y), sway, Vector2(trim * sq, trim / sq))
+	var pop := 1.0 + sin(_pop * PI) * 0.22 * _pop
+	draw_set_transform(Vector2(0, -27 + hop_y), sway, Vector2(trim * sq * pop, trim / sq * pop))
 	var fol := _foliage
 	var flw := _flower
 	if damaged:
@@ -122,7 +133,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	for l in _leaves:
-		var c := _foliage
+		var c := _flower if l.get("petal", false) else _foliage
 		c.a = clampf(l["life"], 0.0, 1.0)
 		draw_set_transform(l["p"], l["r"], Vector2.ONE)
 		DrawUtil.ellipse(self, Vector2.ZERO, Vector2(5, 2.4), c, 10)

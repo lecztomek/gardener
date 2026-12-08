@@ -14,6 +14,18 @@ var anim := "idle"
 var _t := 0.0
 var _cut_t := 0.0
 var _cut_len := 0.25
+var _squash := 0.0
+var _shake := 0.0
+
+
+## Lądowanie po skoku – krótkie „przysiadnięcie”.
+func land() -> void:
+	_squash = 1.0
+
+
+## Potrząśnięcie głową przy błędzie.
+func flinch() -> void:
+	_shake = 1.0
 
 
 func set_anim(a: String) -> void:
@@ -30,6 +42,8 @@ func play_cut(duration: float) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	_cut_t = maxf(_cut_t - delta, 0.0)
+	_squash = move_toward(_squash, 0.0, delta * 5.0)
+	_shake = move_toward(_shake, 0.0, delta * 2.5)
 	queue_redraw()
 
 
@@ -59,7 +73,10 @@ func _draw() -> void:
 	if cutting:
 		lean = 0.08
 
-	draw_set_transform(Vector2.ZERO, lean, Vector2.ONE)
+	var sq := 1.0 + _squash * 0.18
+	if anim == "hop":
+		sq = 0.9
+	draw_set_transform(Vector2.ZERO, lean, Vector2(sq, 1.0 / sq))
 	var o := Vector2(0, -bob)
 	DrawUtil.ellipse(self, Vector2(0, -1), Vector2(16, 3.5), Color(0, 0, 0, 0.18))
 	var hip := o + Vector2(0, -26)
@@ -79,7 +96,7 @@ func _draw() -> void:
 	draw_line(o + Vector2(8, -44), o + Vector2(6, -56), OVERALL, 3.0)
 	draw_rect(Rect2(o + Vector2(-5, -40), Vector2(10, 7)), OVERALL.darkened(0.15))
 
-	var head := o + Vector2(2, -67)
+	var head := o + Vector2(2 + sin(_t * 40.0) * 3.0 * _shake, -67)
 	if anim == "sad":
 		head += Vector2(2, 3)
 	draw_circle(head, 11.0, SKIN)

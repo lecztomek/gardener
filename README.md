@@ -10,7 +10,7 @@ i przycina rośliny na balkonach. Dwa przyciski: **PRZYTNIJ** i **DALEJ**.
 Każdy push na `main` buduje wersję webową i publikuje ją na GitHub Pages:
 **https://lecztomek.github.io/gardener/**
 
-Sterowanie na komputerze: `Spacja`/`J` – przytnij, `Enter`/`K` – dalej.
+Sterowanie: `←` – przytnij, `→` – dalej (także Spacja/Enter). Na telefonie: lewa połowa ekranu – przytnij, prawa – dalej. `Esc` – menu.
 
 ## Uruchomienie lokalnie
 
@@ -21,7 +21,8 @@ Sterowanie na komputerze: `Spacja`/`J` – przytnij, `Enter`/`K` – dalej.
 
 - [x] 0. Szkielet projektu + build webowy na GitHub Pages
 - [x] 1. Logika rdzenia (cięcia, czas, combo, cele) + testy + grywalny prototyp
-- [ ] 2. Dane: rośliny, balans, Rzym (JSON)
+- [x] 2. Menu startowe, sterowanie strzałkami / połówkami ekranu, ładniejszy świat (paralaksa, życie, animacje)
+- [ ] 2b. Dane: rośliny, balans, Rzym – poziomy (JSON)
 - [ ] 3. Generator planszy z modułów
 - [ ] 4. Grywalny prototyp (grafika z kodu, HUD, kamera)
 - [ ] 5. Menu, poziomy, podsumowanie, zapis
