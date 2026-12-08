@@ -111,7 +111,8 @@ class HeroLayer extends Node2D:
 		_w = float({"colosseum": 440.0, "st_peters": 340.0, "navona": 600.0, "vittoriano": 300.0, "pantheon": 270.0}.get(id, 400.0)) * sc
 		# wierzchołek zabytku ok. y = -370 przy ogrodniku na ulicy – reszta chowa się za kamienicami
 		var hgt := float({"colosseum": 232.0, "st_peters": 392.0, "navona": 400.0, "vittoriano": 232.0, "pantheon": 196.0}.get(id, 260.0)) * sc
-		_base = -370.0 + hgt
+		var top := float({"colosseum": -370.0, "st_peters": -540.0, "navona": -520.0, "vittoriano": -480.0}.get(id, -450.0))
+		_base = top + hgt
 		var art = Layer.new()
 		art.static_tile = true
 		art.kind = "hero"
