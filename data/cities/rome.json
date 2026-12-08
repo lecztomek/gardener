@@ -332,10 +332,8 @@
 			},
 			"tint": "#D8DCE6",
 			"monuments": [
-				"colosseum",
 				"pantheon",
-				"vittoriano",
-				"st_peters"
+				"vittoriano"
 			],
 			"map": [
 				1041,

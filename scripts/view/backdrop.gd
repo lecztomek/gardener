@@ -142,14 +142,30 @@ class Stars extends Control:
 		_t += delta
 		modulate.a = 0.75 + 0.25 * sin(_t * 1.7)
 
+	var _dot: Texture2D
+
+	func _ready() -> void:
+		# jedna tekstura kropki – prostokąty z teksturą silnik łączy w jedno wywołanie rysowania
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 0.98, 0.9, 1))
+		g.add_point(0.3, Color(1, 0.98, 0.9, 0.85))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 16
+		t.height = 16
+		_dot = t
+
 	func _draw() -> void:
 		var r := RandomNumberGenerator.new()
 		r.seed = 5
 		for i in 70:
 			var p := Vector2(r.randf() * size.x, r.randf() * size.y * 0.45)
-			var s := r.randf_range(1.0, 2.6)
-			draw_circle(p, s * 2.2, Color(1, 1, 1, 0.12))
-			draw_circle(p, s, Color(1, 0.98, 0.9, 0.9))
+			var s := r.randf_range(2.0, 5.5)
+			draw_texture_rect(_dot, Rect2(p - Vector2(s, s), Vector2(s, s) * 2.0), false)
 
 
 class Sun extends Control:
