@@ -12,6 +12,10 @@ const Backdrop = preload("res://scripts/view/backdrop.gd")
 const Ambient = preload("res://scripts/view/ambient.gd")
 const Atmosphere = preload("res://scripts/view/atmosphere.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const Street3DView = preload("res://scripts/view3d/street3d.gd")
+const Plant3DView = preload("res://scripts/view3d/plant3d.gd")
+const Gardener3DView = preload("res://scripts/view3d/gardener3d.gd")
+const CityWorld3D = preload("res://scripts/view3d/world3d.gd")
 
 const MENU_SCENE := "res://scenes/menu.tscn"
 const LEVEL_RANK := {"street": 0, "b1": 1, "b2": 2, "roof": 3}
@@ -22,7 +26,12 @@ const STAND_OFFSET := Vector2(-36, 0)
 const CAM_OFFSET := Vector2(190, -80)
 const CAM_ZOOM := 1.35
 
+const DEPTH_3D := {"street": 0.55, "b1": 0.3, "b2": 0.3, "roof": -0.45}
+
 enum State { READY, AT_PLANT, CUTTING, MOVING, FINISHED }
+
+## Wybór trybu z menu: false = 2D (rysowane), true = 2.5D (świat 3D, kamera z boku).
+static var use_3d := false
 
 @export var demo := false
 
@@ -48,6 +57,8 @@ var street: StreetView
 var plant_layer: Node2D
 var gardener: GardenerView
 var ambient: Ambient
+var world3d: CityWorld3D
+var mode_3d := false
 var fx: Node2D
 var camera: Camera2D
 
@@ -96,33 +107,51 @@ func _ready() -> void:
 	camera.zoom = Vector2(CAM_ZOOM, CAM_ZOOM)
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
-	var backdrop := Backdrop.new()
-	backdrop.camera = camera
-	backdrop.city = city
-	add_child(backdrop)
-	street = StreetView.new()
+	mode_3d = use_3d
+	if mode_3d:
+		world3d = CityWorld3D.new()
+		world3d.city = city
+		add_child(world3d)
+		street = Street3DView.new()
+	else:
+		var backdrop := Backdrop.new()
+		backdrop.camera = camera
+		backdrop.city = city
+		add_child(backdrop)
+		street = StreetView.new()
 	street.setup(city)
 	add_child(street)
 	plant_layer = Node2D.new()
 	add_child(plant_layer)
-	gardener = GardenerView.new()
+	if mode_3d:
+		var g3 := Gardener3DView.new()
+		g3.world = world3d
+		gardener = g3
+	else:
+		gardener = GardenerView.new()
 	add_child(gardener)
-	ambient = Ambient.new()
-	ambient.camera = camera
-	add_child(ambient)
+	if not mode_3d:
+		ambient = Ambient.new()
+		ambient.camera = camera
+		add_child(ambient)
 	fx = Node2D.new()
 	add_child(fx)
-	var atmosphere := Atmosphere.new()
-	atmosphere.camera = camera
-	add_child(atmosphere)
+	if not mode_3d:
+		var atmosphere := Atmosphere.new()
+		atmosphere.camera = camera
+		add_child(atmosphere)
 	add_child(camera)
 	camera.make_current()
+	if mode_3d:
+		world3d.camera.make_current()
 
 	_ensure_lookahead()
 	gardener.position = stands[0]
 	camera.position = gardener.position + CAM_OFFSET
 	camera.reset_smoothing()
+	_follow_3d(0.0)
 
+	Audio.music(city.get("id", "rome"))
 	if demo:
 		state = State.AT_PLANT
 		return
@@ -195,7 +224,14 @@ func _add_building() -> void:
 			building_of.append(bi)
 			floor_of.append(key)
 			ladder_of.append(lx)
-			var v := PlantView.new()
+			var v: PlantView
+			if mode_3d:
+				var v3 := Plant3DView.new()
+				v3.world = world3d
+				v3.depth = DEPTH_3D[key]
+				v = v3
+			else:
+				v = PlantView.new()
 			v.setup(sp, plants.size() * 7 + rng.randi() % 50)
 			v.position = pos
 			plant_layer.add_child(v)
@@ -288,8 +324,27 @@ func _process(delta: float) -> void:
 	var shake_off := Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 7.0 * _shake
 	camera.position = gardener.position + CAM_OFFSET
 	camera.offset = shake_off
+	_follow_3d(delta)
 	if not demo:
 		_update_hud()
+
+
+func _follow_3d(delta: float) -> void:
+	if mode_3d:
+		var g := gardener.position
+		world3d.follow(Vector3(g.x * 0.01, -g.y * 0.01, 0.0), delta, _shake)
+
+
+func _puff(at: Vector2, n: int) -> void:
+	if mode_3d:
+		world3d.puff(at, n, (gardener as Gardener3DView).depth)
+	else:
+		ambient.puff(at, n)
+
+
+func _sfx(id: String, jitter: float = 0.06, db: float = 0.0) -> void:
+	if not demo:
+		Audio.play(id, jitter, db)
 
 
 ## Tryb demo: ogrodnik sam przycina rośliny, czasem z drobną pomyłką.
@@ -314,10 +369,13 @@ func _do_cut() -> void:
 	p.cut()
 	v.on_cut()
 	gardener.play_cut(cut_time)
+	_sfx("snip", 0.1)
 	if p.cuts == p.required_cuts():
 		v.set_bloomed()
+		_sfx("bloom", 0.0, -3.0)
 	elif p.cuts == p.required_cuts() + 1:
 		v.set_damaged()
+		_sfx("damage")
 		gardener.flinch()
 		_shake = 0.8
 	state = State.CUTTING
@@ -331,6 +389,10 @@ func _do_next() -> void:
 	views[idx].on_confirmed(ok)
 	if not demo:
 		_feedback(ev, p, views[idx].position)
+		if ok:
+			_sfx("combo" if ev["combo_bonus"] else "perfect", 0.0)
+		else:
+			_sfx("error", 0.0)
 		if not ok:
 			gardener.flinch()
 			_shake = maxf(_shake, 0.5)
@@ -365,6 +427,8 @@ func _move_to(i: int) -> void:
 	var target: Vector2 = stands[i]
 	var key_a: String = floor_of[i - 1]
 	var key_b: String = floor_of[i]
+	if mode_3d:
+		(gardener as Gardener3DView).depth_target = DEPTH_3D[key_b]
 	if building_of[i] == building_of[i - 1]:
 		if key_a == key_b:
 			_walk(from, target)
@@ -374,6 +438,7 @@ func _move_to(i: int) -> void:
 			var top := Vector2(lx, target.y)
 			_walk(from, foot)
 			_tween.tween_callback(gardener.set_anim.bind("climb"))
+			_tween.tween_callback(_sfx.bind("climb", 0.05, -4.0))
 			_tween.tween_property(gardener, "position", top, absf(top.y - foot.y) / 300.0)
 			_walk(top, target)
 		else:
@@ -394,7 +459,7 @@ func _move_to(i: int) -> void:
 			edge_a.x = minf(edge_a.x, edge_b.x - 20.0)
 			edge_a.x = maxf(edge_a.x, from.x)
 			gardener.set_anim("run")
-			ambient.puff(from, 3)
+			_puff(from, 3)
 			_walk(from, edge_a)
 			_jump(edge_a, edge_b, 70.0)
 			_walk(edge_b, target)
@@ -413,6 +478,7 @@ func _walk(a: Vector2, b: Vector2) -> void:
 func _jump(a: Vector2, b: Vector2, height: float) -> void:
 	var dy := absf(b.y - a.y)
 	_tween.tween_callback(gardener.set_anim.bind("hop"))
+	_tween.tween_callback(_sfx.bind("jump", 0.08, -5.0))
 	_tween.tween_method(_hop_step.bind(a, b, height + dy * 0.35), 0.0, 1.0, 0.36 + dy / 700.0)
 	_tween.tween_callback(_landed.bind(b))
 
@@ -426,7 +492,8 @@ func _hop_step(t: float, a: Vector2, b: Vector2, height: float) -> void:
 func _landed(at: Vector2) -> void:
 	gardener.land()
 	gardener.set_anim("idle")
-	ambient.puff(at, 6)
+	_puff(at, 6)
+	_sfx("land", 0.1, -6.0)
 
 
 func _arrived() -> void:
@@ -444,6 +511,7 @@ func _finish() -> void:
 		_tween.kill()
 	action_queue.clear()
 	gardener.set_anim("happy" if run.success else "sad")
+	_sfx("win" if run.success else "lose", 0.0)
 	var title := "Zlecenie wykonane!"
 	if not run.success:
 		title = "Za dużo błędów!" if run.fail_reason == "errors" else "Koniec czasu!"

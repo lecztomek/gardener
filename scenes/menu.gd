@@ -2,7 +2,8 @@ extends Node
 ## Menu główne. W tle ogrodnik sam pielęgnuje rośliny (scena gry w trybie demo).
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const VERSION := "etap 3.1 · prototyp"
+const Game = preload("res://scenes/game.gd")
+const VERSION := "etap 3.2 · próbka 2.5D · M – dźwięk"
 
 var _title: Label
 var _how: PanelContainer
@@ -48,9 +49,10 @@ func _ready() -> void:
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
-	_place(box, Control.PRESET_TOP_LEFT, 76, 320, 436, 520)
+	_place(box, Control.PRESET_TOP_LEFT, 76, 300, 436, 640)
 	root.add_child(box)
-	_add_button(box, "GRAJ", Color("#E8573C"), _play)
+	_add_button(box, "GRAJ 2.5D", Color("#E8573C"), _play.bind(true))
+	_add_button(box, "GRAJ 2D", Color("#D98A2B"), _play.bind(false))
 	_add_button(box, "JAK GRAĆ", Color("#3E9E5B"), _toggle_how)
 
 	var ver := _label(VERSION, 18, Color(1, 1, 1, 0.7), 4)
@@ -143,11 +145,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_how()
 
 
-func _play() -> void:
+func _play(three_d: bool) -> void:
+	Audio.play("click", 0.0)
+	Game.use_3d = three_d
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 
 func _toggle_how() -> void:
+	Audio.play("click", 0.0)
 	_how.visible = not _how.visible
 	if _how.visible:
 		_how.pivot_offset = _how.size * 0.5

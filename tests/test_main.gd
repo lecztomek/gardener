@@ -1,4 +1,6 @@
 extends Node
+
+const GameScript = preload("res://scenes/game.gd")
 ## Uruchamia wszystkie testy. W CI: godot --headless res://tests/test_main.tscn
 
 const SUITES := [
@@ -26,8 +28,9 @@ func _ready() -> void:
 				print("  FAIL  ", name)
 				for f in suite.failures:
 					print("        - ", f)
-	failed += await _smoke()
-	total += 1
+	failed += await _smoke(false)
+	failed += await _smoke(true)
+	total += 2
 	print("\n%d testów, %d nieudanych" % [total, failed])
 	if failed == 0 and total > 0:
 		print("ALL TESTS PASSED")
@@ -35,7 +38,8 @@ func _ready() -> void:
 
 
 ## Smoke test: uruchamia menu (z demem) i grę, symuluje naciśnięcia. Błędy skryptów wyłapuje CI.
-func _smoke() -> int:
+func _smoke(three_d: bool) -> int:
+	GameScript.use_3d = three_d
 	var menu: Node = load("res://scenes/menu.tscn").instantiate()
 	add_child(menu)
 	for i in 90:
@@ -54,7 +58,7 @@ func _smoke() -> int:
 		for i in 60:
 			await get_tree().process_frame
 	var ok: bool = game.run.perfect_count >= 1
-	print("  %s  smoke_menu_and_game (idealne: %d)" % ["ok   " if ok else "FAIL ", game.run.perfect_count])
+	print("  %s  smoke_menu_and_game_%s (idealne: %d)" % ["ok   " if ok else "FAIL ", "3d" if three_d else "2d", game.run.perfect_count])
 	game.queue_free()
 	await get_tree().process_frame
 	return 0 if ok else 1

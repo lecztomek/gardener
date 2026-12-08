@@ -87,21 +87,31 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 		else:
 			b["lamp_x"] = (prev_end + x) * 0.5
 	buildings.append(b)
-	var v := BuildingView.new()
-	v.b = b
-	v.pal = _pal
+	var v := _spawn_view(b)
 	add_child(v)
 	_nodes.append(v)
 	return b
 
 
-## Drabina przy ostatnio dodanej kamienicy (rysowana raz, usuwana razem z kamienicą).
-func add_ladder(lx: float, top: float, bottom: float) -> void:
+## Widok kamienicy – nadpisywane w wersji 3D.
+func _spawn_view(b: Dictionary) -> Node:
+	var v := BuildingView.new()
+	v.b = b
+	v.pal = _pal
+	return v
+
+
+func _spawn_ladder(lx: float, top: float, bottom: float) -> Node:
 	var l := Ladder.new()
 	l.x = lx
 	l.top = top
 	l.bottom = bottom
-	_nodes.back().add_child(l)
+	return l
+
+
+## Drabina przy ostatnio dodanej kamienicy (rysowana raz, usuwana razem z kamienicą).
+func add_ladder(lx: float, top: float, bottom: float) -> void:
+	_nodes.back().add_child(_spawn_ladder(lx, top, bottom))
 
 
 class Ladder extends Node2D:

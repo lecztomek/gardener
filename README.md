@@ -10,7 +10,7 @@ i przycina rośliny na balkonach. Dwa przyciski: **PRZYTNIJ** i **DALEJ**.
 Każdy push na `main` buduje wersję webową i publikuje ją na GitHub Pages:
 **https://lecztomek.github.io/gardener/**
 
-Sterowanie: `←` – przytnij, `→` – dalej (także Spacja/Enter). Na telefonie: lewa połowa ekranu – przytnij, prawa – dalej. `Esc` – menu.
+Sterowanie: `←` – przytnij, `→` – dalej (także Spacja/Enter). Na telefonie: lewa połowa ekranu – przytnij, prawa – dalej. `Esc` – menu, `M` – wycisz dźwięk. W menu do wyboru wersja 2D (rysowana) i 2.5D (świat 3D z boczną kamerą).
 
 ## Uruchomienie lokalnie
 
