@@ -50,6 +50,9 @@ func _ready() -> void:
 
 	_add(_layer("clouds", 0.93, 11, {"haze": haze}))
 	_add(_layer("skyline", 0.86, 23, {"base": skyline.lerp(haze, 0.35), "haze": haze}))
+	# wielkie, rozpoznawalne zabytki – wystają ponad dachy, zawsze któryś jest w kadrze
+	var stone := DrawUtil.color_of(pal.get("monument"), Color("#E8D5B5"))
+	_add(_layer("monuments", 0.8, 61, {"base": stone.lerp(haze, 0.18), "haze": haze, "bronze": Color("#5F7566").lerp(haze, 0.2)}))
 	_add(_layer("hills", 0.68, 37, {"hill": hills.lerp(haze, 0.3), "tree": trees.lerp(haze, 0.3), "haze": haze, "brick": Color("#C99A7A").lerp(haze, 0.4)}))
 	_add(_layer("roofs", 0.5, 51, {"facades": facades, "roof": roof, "haze": haze}))
 	var birds := Birds.new()
@@ -109,7 +112,7 @@ class Layer extends Node2D:
 	const DU = preload("res://scripts/view/draw_util.gd")
 	const BK = preload("res://scripts/view/baked.gd")
 	const BAKE := 0.6
-	const BOUNDS := {"clouds": Vector2(-660, -180), "skyline": Vector2(-450, 90), "hills": Vector2(-330, 400), "roofs": Vector2(-450, 90)}
+	const BOUNDS := {"clouds": Vector2(-660, -180), "skyline": Vector2(-450, 90), "hills": Vector2(-330, 400), "roofs": Vector2(-450, 90), "monuments": Vector2(-780, 140)}
 	var static_tile := false  # true = ta instancja rysuje jeden kafel do zapieczenia
 	var _baked := {}
 	var k := 0.5
@@ -169,6 +172,8 @@ class Layer extends Node2D:
 			match kind:
 				"clouds":
 					_tile_clouds(r, x0)
+				"monuments":
+					_tile_monuments(i, x0)
 				"skyline":
 					_tile_skyline(r, x0, i)
 				"hills":
@@ -219,6 +224,22 @@ class Layer extends Node2D:
 			if r.randf() < 0.18:
 				_e(Vector2(x + w * 0.5, -h - 36), Vector2(9, 38), (c["haze"] as Color).lerp(Color("#5F7F4F"), 0.45))
 			x += w + r.randf_range(-12, 24)
+
+	## Dwa duże zabytki na kafel, w stałej kolejności z danych miasta.
+	func _tile_monuments(tile: int, x0: float) -> void:
+		var list: Array = city.get("monuments", ["colosseum", "st_peters"])
+		if list.is_empty():
+			return
+		var base: Color = c["base"]
+		for j in 2:
+			var id := String(list[posmod(tile * 2 + j, list.size())])
+			var px := x0 + 120.0 + j * 800.0
+			var sc := 1.75
+			# łagodne wzgórze pod zabytkiem
+			_e(Vector2(px + 260.0, 60.0), Vector2(420.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
+			draw_set_transform(Vector2(px, -40.0), 0.0, Vector2(sc, sc))
+			_landmark(id, 0.0, base)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	func _landmark(kind_id: String, x: float, col: Color) -> float:
 		var dark := col.darkened(0.1)
@@ -277,6 +298,31 @@ class Layer extends Node2D:
 				for i in 6:
 					draw_rect(Rect2(x + 8 + i * 19, -104, 7, 100), dark)
 				return 270.0
+			"vittoriano":
+				var w := 300.0
+				var bronze: Color = c.get("bronze", col.darkened(0.5))
+				draw_rect(Rect2(x, -40, w, 100), light)
+				for i in 4:
+					draw_rect(Rect2(x - 6 + i * 4, -40 + i * 10, w + 12 - i * 8, 3), dark)
+				draw_rect(Rect2(x + 25, -120, w - 50, 80), col)
+				draw_rect(Rect2(x + 20, -132, w - 40, 14), light)
+				for i in 15:
+					draw_rect(Rect2(x + 34 + i * 16.5, -116, 5, 74), dark)
+				draw_rect(Rect2(x + 20, -46, w - 40, 8), light)
+				for side in [x + 6, x + w - 66]:
+					draw_rect(Rect2(side, -170, 60, 130), col)
+					draw_rect(Rect2(side - 4, -176, 68, 10), light)
+					for i in 3:
+						draw_rect(Rect2(side + 10 + i * 17, -160, 5, 110), dark)
+					# kwadryga z brązu na szczycie
+					_e(Vector2(side + 30, -186), Vector2(22, 9), bronze)
+					draw_colored_polygon(PackedVector2Array([Vector2(side + 22, -192), Vector2(side + 30, -222), Vector2(side + 38, -192)]), bronze)
+					draw_colored_polygon(PackedVector2Array([Vector2(side + 28, -214), Vector2(side + 10, -232), Vector2(side + 30, -220), Vector2(side + 50, -232), Vector2(side + 32, -214)]), bronze)
+				# pomnik konny na środku
+				draw_rect(Rect2(x + w * 0.5 - 26, -40, 52, 26), light)
+				_e(Vector2(x + w * 0.5, -54), Vector2(20, 10), bronze)
+				_e(Vector2(x + w * 0.5 + 2, -70), Vector2(6, 10), bronze)
+				return w
 			"obelisk":
 				draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x + 20, -230), Vector2(x + 13, -248), Vector2(x + 6, -230)]), light)
 				draw_rect(Rect2(x - 10, -30, 46, 30), dark)
