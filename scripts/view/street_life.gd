@@ -254,21 +254,58 @@ class Vehicle extends Node2D:
 
 	func _draw() -> void:
 		var line := col.darkened(0.45)
-		DU.ellipse(self, Vector2(0, 0), Vector2(60 if not scooter else 34, 4), Color(0, 0, 0, 0.2))
+		DU.ellipse(self, Vector2(0, 0), Vector2(60 if not scooter else 36, 4), Color(0, 0, 0, 0.2))
 		if scooter:
-			# skuter z kierowcą w kasku
-			DU.ellipse(self, Vector2(-8, -20), Vector2(24, 12), line, 16)
-			DU.ellipse(self, Vector2(-8, -20), Vector2(22.5, 10.5), col, 16)
-			draw_colored_polygon(PackedVector2Array([Vector2(14, -14), Vector2(24, -14), Vector2(20, -44), Vector2(14, -44)]), col)
-			draw_line(Vector2(12, -46), Vector2(26, -48), Color("#333333"), 3.0)
-			DU.ellipse(self, Vector2(-10, -32), Vector2(13, 4), Color("#5A3B24"), 12)
-			draw_line(Vector2(-6, -34), Vector2(4, -58), Color("#2F4858"), 9.0)
-			draw_line(Vector2(0, -52), Vector2(18, -46), skin, 4.0)
-			draw_circle(Vector2(6, -66), 9.5, line)
-			draw_circle(Vector2(6, -66), 8.5, Color("#F4F1E8"))
-			draw_rect(Rect2(8, -68, 7, 5), Color("#2B2B2B"))
+			# vespa z kierowcą w kasku
+			var shirt := Color("#2F6FA8")
+			var jeans := Color("#3B4A63")
+			var ink := Color("#2A1A12")
+			# podest i tylna owalna obudowa
+			draw_rect(Rect2(-6, -15, 22, 6), line)
+			DU.ellipse(self, Vector2(-17, -18), Vector2(17, 12), line, 18)
+			DU.ellipse(self, Vector2(-17, -18), Vector2(15.5, 10.5), col, 18)
+			DU.ellipse(self, Vector2(-21, -22), Vector2(7, 3), col.lightened(0.35), 10)
+			# przednia osłona i kierownica
+			draw_colored_polygon(PackedVector2Array([Vector2(12, -9), Vector2(24, -9), Vector2(22, -40), Vector2(15, -40)]), line)
+			draw_colored_polygon(PackedVector2Array([Vector2(13.5, -10), Vector2(22.5, -10), Vector2(20.8, -38.5), Vector2(16.2, -38.5)]), col)
+			DU.ellipse(self, Vector2(21, -12), Vector2(9, 6), line, 12)
+			DU.ellipse(self, Vector2(21, -12), Vector2(7.5, 4.8), col, 12)
+			draw_line(Vector2(14, -42), Vector2(26, -44), Color("#3A3A3A"), 3.0)
+			draw_circle(Vector2(25, -38), 3.0, Color("#FFF3C4"))
+			# siodełko
+			DU.ellipse(self, Vector2(-15, -30), Vector2(12, 3.5), Color("#5A3B24"), 12)
+			# kierowca: noga, tułów, ręka, głowa w kasku
+			draw_line(Vector2(-12, -33), Vector2(3, -30), jeans.darkened(0.4), 9.5)
+			draw_line(Vector2(3, -30), Vector2(6, -14), jeans.darkened(0.4), 8.5)
+			draw_line(Vector2(-12, -33), Vector2(3, -30), jeans, 7.0)
+			draw_line(Vector2(3, -30), Vector2(6, -14), jeans, 6.0)
+			DU.ellipse(self, Vector2(7, -12), Vector2(6, 3), ink, 10)
+			DU.ellipse(self, Vector2(-11, -45), Vector2(10.5, 14.5), shirt.darkened(0.45), 14)
+			DU.ellipse(self, Vector2(-11, -45), Vector2(9, 13), shirt, 14)
+			draw_line(Vector2(-8, -51), Vector2(14, -43), shirt.darkened(0.45), 7.5)
+			draw_line(Vector2(-8, -51), Vector2(14, -43), shirt, 5.0)
+			draw_circle(Vector2(15, -43), 3.2, skin)
+			var hd := Vector2(-6, -66)
+			draw_circle(hd, 9.5, skin.darkened(0.45))
+			draw_circle(hd, 8.3, skin)
+			draw_circle(hd + Vector2(4, 0), 1.5, ink)
+			draw_circle(hd + Vector2(8, 3), 2.2, skin.darkened(0.08))
+			draw_line(hd + Vector2(2, 5), hd + Vector2(7, 5), ink, 1.6)
+			# kask (połówka) z goglami
+			var helm := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * float(i) / 12.0
+				helm.append(hd + Vector2(cos(a) * 10.5, -1.5 + sin(a) * 10.0))
+			draw_colored_polygon(helm, col.darkened(0.45))
+			var helm2 := PackedVector2Array()
+			for i in 13:
+				var a := PI + PI * float(i) / 12.0
+				helm2.append(hd + Vector2(cos(a) * 9.2, -2.2 + sin(a) * 8.8))
+			draw_colored_polygon(helm2, Color("#F4F1E8"))
+			draw_line(hd + Vector2(-9, -2), hd + Vector2(10, -2), col.darkened(0.2), 2.5)
+			DU.ellipse(self, hd + Vector2(3, -6), Vector2(3.5, 2.5), Color("#8FB8D8"), 10)
 			_wheel(Vector2(-22, -7), 7.0)
-			_wheel(Vector2(19, -7), 7.0)
+			_wheel(Vector2(21, -7), 7.0)
 			return
 		# małe, okrągłe włoskie autko
 		var body := PackedVector2Array()
