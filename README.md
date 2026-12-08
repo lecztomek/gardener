@@ -20,7 +20,7 @@ Sterowanie na komputerze: `Spacja`/`J` – przytnij, `Enter`/`K` – dalej.
 ## Etapy
 
 - [x] 0. Szkielet projektu + build webowy na GitHub Pages
-- [ ] 1. Logika rdzenia (cięcia, czas, combo, cele) + testy
+- [x] 1. Logika rdzenia (cięcia, czas, combo, cele) + testy + grywalny prototyp
 - [ ] 2. Dane: rośliny, balans, Rzym (JSON)
 - [ ] 3. Generator planszy z modułów
 - [ ] 4. Grywalny prototyp (grafika z kodu, HUD, kamera)

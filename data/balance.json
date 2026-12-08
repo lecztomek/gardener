@@ -1,0 +1,23 @@
+{
+	"time": {
+		"start": 15.0,
+		"max": 20.0,
+		"perfect_bonus": 2.0,
+		"combo_every": 5,
+		"combo_bonus": 3.0,
+		"under_penalty": 1.0,
+		"over_penalty": 2.0
+	},
+	"coins": {
+		"participation": 5,
+		"per_perfect_plant": 1,
+		"perfect_balcony": 5,
+		"combo_every": 10,
+		"combo_bonus": 10,
+		"first_completion": 50,
+		"city_unlock": 100
+	},
+	"stars": { "accuracy": [0.8, 0.95] },
+	"cut_time": 0.25,
+	"travel_time": 0.45
+}

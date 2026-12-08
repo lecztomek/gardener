@@ -1,0 +1,10 @@
+{
+	"plants": [
+		{"id": "lavender", "name": "Lawenda", "cuts": 1, "foliage": "#7FA65A", "flower": "#9B7FD4", "shape": "spiky"},
+		{"id": "geranium", "name": "Pelargonia", "cuts": 2, "foliage": "#4E9A45", "flower": "#E8423F", "shape": "round"},
+		{"id": "rose", "name": "Róża", "cuts": 3, "foliage": "#3F7D3A", "flower": "#E0457B", "shape": "rose"},
+		{"id": "hydrangea", "name": "Hortensja", "cuts": 4, "foliage": "#4A8C4E", "flower": "#6FA8E8", "shape": "cluster"},
+		{"id": "bonsai", "name": "Bonsai", "cuts": 5, "foliage": "#2F6B3A", "flower": "#F2B8C6", "shape": "bonsai"},
+		{"id": "cactus", "name": "Kaktus", "cuts": 0, "foliage": "#5FA060", "flower": "#F5D547", "shape": "cactus"}
+	]
+}
