@@ -632,7 +632,7 @@ func _build_hud() -> void:
 	_fps_label = _label(16, Color(1, 1, 1, 0.8))
 	_fps_label.add_theme_constant_override("outline_size", 4)
 	_fps_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_fps_label, Control.PRESET_CENTER_BOTTOM, -60, -30, 60, -8)
+	_place(_fps_label, Control.PRESET_CENTER_BOTTOM, -220, -30, 220, -8)
 	root.add_child(_fps_label)
 
 	var touch := _is_touch()
@@ -715,7 +715,10 @@ func _update_hud() -> void:
 	_coins_label.text = "Monety: %d" % run.coins
 	_combo_label.visible = run.combo >= 2
 	_combo_label.text = "Combo x%d" % run.combo
-	_fps_label.text = "%d FPS" % Engine.get_frames_per_second()
+	_fps_label.text = "%d FPS · %d dc · %dk tri · %.1f ms" % [Engine.get_frames_per_second(),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0]
 
 
 ## Podpowiedź przycisku z narysowaną strzałką (czcionka webowa nie ma znaków strzałek).
