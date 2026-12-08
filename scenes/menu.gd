@@ -2,7 +2,7 @@ extends Node
 ## Menu główne. W tle ogrodnik sam pielęgnuje rośliny (scena gry w trybie demo).
 
 const GAME_SCENE := "res://scenes/game.tscn"
-const VERSION := "etap 4.0 · mapa Rzymu · M – wycisz"
+const VERSION := "etap 4.1 · mapa Rzymu · M – wycisz"
 
 var _title: Label
 var _how: PanelContainer

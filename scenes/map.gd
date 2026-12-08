@@ -25,6 +25,7 @@ var _font: Font
 var _play_btn: Button
 var _back_btn: Button
 var _info: Label
+var _map_tex: Texture2D = preload("res://assets/map/rome.jpg")
 
 
 func _ready() -> void:
@@ -38,7 +39,7 @@ func _ready() -> void:
 	_token = _pos(sel)
 
 	_play_btn = _button("GRAJ", TERRA)
-	_place(_play_btn, Control.PRESET_BOTTOM_RIGHT, -250, -96, -30, -24)
+	_place(_play_btn, Control.PRESET_TOP_RIGHT, -250, 168, -24, 240)
 	_play_btn.pressed.connect(_play)
 	add_child(_play_btn)
 	_back_btn = _button("Menu", Color("#7A6A58"))
@@ -49,8 +50,18 @@ func _ready() -> void:
 	_info = Label.new()
 	_info.add_theme_font_size_override("font_size", 22)
 	_info.add_theme_color_override("font_color", INK)
-	_info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_place(_info, Control.PRESET_BOTTOM_WIDE, 30, -110, -270, -14)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color(1.0, 0.96, 0.86, 0.93)
+	card.set_corner_radius_all(18)
+	card.set_content_margin_all(14)
+	card.border_color = INK.lightened(0.2)
+	card.set_border_width_all(2)
+	card.shadow_color = Color(0, 0, 0, 0.2)
+	card.shadow_size = 6
+	_info.add_theme_stylebox_override("normal", card)
+	_info.add_theme_font_size_override("font_size", 19)
+	_place(_info, Control.PRESET_TOP_RIGHT, -430, 20, -24, 156)
 	add_child(_info)
 	_refresh()
 
@@ -85,8 +96,13 @@ func _pos(i: int) -> Vector2:
 	return Vector2(float(m[0]), float(m[1]))
 
 
+## Mapa wypełnia cały ekran (przycięta na brzegach przy innych proporcjach).
+func _scale() -> float:
+	return maxf(size.x / DESIGN.x, size.y / DESIGN.y)
+
+
 func _origin() -> Vector2:
-	return (size - DESIGN) * 0.5
+	return (size - DESIGN * _scale()) * 0.5
 
 
 func _select(i: int) -> void:
@@ -110,7 +126,7 @@ func _refresh() -> void:
 	for id in l.get("species", []):
 		var sp: Dictionary = species.get(id, {})
 		names.append("%s (%d)" % [sp.get("name", id), int(sp.get("cuts", 0))])
-	_info.text = "%d. %s   ·   cel: %d idealnych   ·   max błędów: %d\nRośliny (cięcia): %s" % [
+	_info.text = "%d. %s\nCel: %d idealnych · max błędów: %d\nRośliny (cięcia): %s" % [
 		sel + 1, l.get("name", ""), int(obj.get("target", 0)), int(obj.get("max_errors", 0)), ", ".join(names)]
 
 
@@ -139,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				Progress.unlock_all(levels)
 				_refresh()
 	elif (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and event.device != -1):
-		var p: Vector2 = event.position - _origin()
+		var p: Vector2 = (event.position - _origin()) / _scale()
 		for i in levels.size():
 			if p.distance_to(_pos(i)) < 48.0:
 				if i == sel:
@@ -153,103 +169,19 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), PAPER)
-	draw_set_transform(_origin())
-	_draw_paper()
-	_draw_river()
-	_draw_landmarks()
+	draw_set_transform(_origin(), 0.0, Vector2.ONE * _scale())
+	draw_texture_rect(_map_tex, Rect2(Vector2.ZERO, DESIGN), false)
 	_draw_route()
 	for i in levels.size():
 		_draw_node(i)
 	_draw_token()
 	_draw_title()
 	draw_set_transform(Vector2.ZERO)
-	# pasek z opisem wybranej dzielnicy
-	draw_rect(Rect2(0, size.y - 122, size.x, 122), Color("#E4CFA6"))
-	draw_rect(Rect2(0, size.y - 122, size.x, 3), INK.lightened(0.3))
 	# winieta krawędzi
 	for k in 6:
 		var a := 0.05 * (6 - k)
 		var w := 10.0 * k
 		draw_rect(Rect2(w, w, size.x - 2 * w, size.y - 2 * w), Color(0.45, 0.28, 0.12, a), false, 10.0)
-
-
-func _draw_paper() -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = 7
-	# kwartały ulic – delikatne prostokąty
-	for i in 70:
-		var p := Vector2(r.randf_range(-200, 1480), r.randf_range(-40, 760))
-		var s := Vector2(r.randf_range(40, 110), r.randf_range(30, 80))
-		draw_rect(Rect2(p, s), PAPER.darkened(0.05 + r.randf() * 0.03))
-	# parki
-	for c in [Vector2(180, 360), Vector2(1120, 160), Vector2(1180, 640)]:
-		DrawUtil.ellipse(self, c, Vector2(110, 70), Color("#C9D6A0"), 24)
-		for j in 6:
-			_pine(c + Vector2(r.randf_range(-80, 80), r.randf_range(-40, 40)), 0.7)
-
-
-func _river_pts() -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in 41:
-		var t := float(i) / 40.0
-		var y := lerpf(-40.0, 760.0, t)
-		var x := 450.0 + sin(t * 5.2 + 0.6) * 55.0 + sin(t * 11.0) * 12.0
-		pts.append(Vector2(x, y))
-	return pts
-
-
-func _draw_river() -> void:
-	var pts := _river_pts()
-	draw_polyline(pts, RIVER.darkened(0.25), 58.0, true)
-	draw_polyline(pts, RIVER, 50.0, true)
-	draw_polyline(pts, RIVER.lightened(0.3), 4.0, true)
-	# Isola Tiberina i mosty
-	DrawUtil.ellipse(self, Vector2(470, 440), Vector2(26, 11), PAPER.darkened(0.08), 16)
-	for y in [190.0, 360.0, 503.0]:
-		var x := 450.0 + sin(y / 800.0 * 5.2 + 0.6) * 55.0
-		draw_rect(Rect2(x - 40, y - 6, 80, 12), Color("#D9C29A"))
-		draw_rect(Rect2(x - 40, y - 6, 80, 12), INK.lightened(0.3), false, 2.0)
-	_text("Tevere", Vector2(500, 585), 20, RIVER.darkened(0.45), HORIZONTAL_ALIGNMENT_LEFT)
-
-
-func _draw_landmarks() -> void:
-	# Koloseum
-	var c := Vector2(1010, 545)
-	DrawUtil.ellipse(self, c, Vector2(44, 24), INK, 24)
-	DrawUtil.ellipse(self, c, Vector2(41, 21), Color("#E3C79A"), 24)
-	DrawUtil.ellipse(self, c + Vector2(0, 3), Vector2(24, 11), Color("#C9A877"), 20)
-	for k in 7:
-		draw_rect(Rect2(c.x - 36 + k * 11, c.y - 16, 5, 7), Color("#B88E5C"))
-	# Bazylika św. Piotra
-	var s := Vector2(200, 130)
-	draw_rect(Rect2(s.x - 40, s.y, 80, 26), Color("#E8D8B8"))
-	draw_rect(Rect2(s.x - 40, s.y, 80, 26), INK, false, 2.0)
-	draw_circle(s + Vector2(0, -2), 24.0, INK)
-	draw_circle(s + Vector2(0, -2), 22.0, Color("#D8E0E6"))
-	draw_rect(Rect2(s.x - 2, s.y - 34, 4, 10), INK)
-	DrawUtil.ellipse(self, s + Vector2(10, 70), Vector2(60, 22), PAPER.darkened(0.1), 20)
-	# Zamek św. Anioła
-	draw_circle(Vector2(370, 250), 20.0, INK)
-	draw_circle(Vector2(370, 250), 18.0, Color("#D9B98A"))
-	# Panteon
-	var pa := Vector2(820, 255)
-	draw_circle(pa, 15.0, INK)
-	draw_circle(pa, 13.0, Color("#E0CDA8"))
-	draw_rect(Rect2(pa.x - 14, pa.y + 8, 28, 10), Color("#E0CDA8"))
-	draw_rect(Rect2(pa.x - 14, pa.y + 8, 28, 10), INK, false, 1.5)
-	# Ołtarz Ojczyzny
-	var v := Vector2(760, 470)
-	draw_rect(Rect2(v.x - 34, v.y - 12, 68, 22), Color("#F2EEE6"))
-	draw_rect(Rect2(v.x - 34, v.y - 12, 68, 22), INK, false, 1.5)
-	for k in 8:
-		draw_line(Vector2(v.x - 30 + k * 8.5, v.y - 10), Vector2(v.x - 30 + k * 8.5, v.y + 8), INK.lightened(0.3), 1.5)
-	for p in [Vector2(1100, 470), Vector2(560, 130), Vector2(830, 160), Vector2(250, 470)]:
-		_pine(p, 1.0)
-
-
-func _pine(p: Vector2, k: float) -> void:
-	draw_line(p, p + Vector2(0, 16) * k, Color("#6B4A33"), 3.0 * k)
-	DrawUtil.ellipse(self, p, Vector2(16, 8) * k, Color("#4F7A44"), 14)
 
 
 func _route_pts() -> PackedVector2Array:
@@ -272,6 +204,7 @@ func _draw_route() -> void:
 				continue
 			var t0 := float(k) / float(n)
 			var t1 := float(k + 1) / float(n)
+			draw_line(a.lerp(b, t0), a.lerp(b, t1), Color(1, 0.97, 0.88, 0.9), 9.0)
 			draw_line(a.lerp(b, t0), a.lerp(b, t1), col, 5.0)
 
 
@@ -306,7 +239,7 @@ func _draw_node(i: int) -> void:
 		var pts := DrawUtil.star_points(c, 10.0, 4.5)
 		draw_colored_polygon(pts, Color("#FFC93C") if s < best else Color(0.35, 0.25, 0.15, 0.25))
 	# nazwa
-	_text(String(l.get("name", "")), p + Vector2(0, 80), 22, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(String(l.get("name", "")), p + Vector2(0, 76), 23, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if _pop.has(i):
 		var v := float(_pop[i])
 		draw_circle(p, (40.0 + v * 40.0), Color(1, 0.9, 0.4, (1.0 - v) * 0.6))
@@ -328,15 +261,15 @@ func _draw_token() -> void:
 
 
 func _draw_title() -> void:
-	_text("Roma", Vector2(640, 66), 64, TERRA, HORIZONTAL_ALIGNMENT_CENTER, true)
-	_text("Trasa ogrodnika · gwiazdki: %d / %d" % [Progress.total_stars(), levels.size() * 3], Vector2(640, 100), 22, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	_text("Roma", Vector2(640, 62), 60, TERRA, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text("gwiazdki: %d / %d" % [Progress.total_stars(), levels.size() * 3], Vector2(640, 94), 22, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 
 
 func _text(s: String, at: Vector2, fs: int, col: Color, align: HorizontalAlignment, outline := false) -> void:
 	var w := 600.0
 	var x := at.x - (w * 0.5 if align == HORIZONTAL_ALIGNMENT_CENTER else 0.0)
 	if outline:
-		draw_string_outline(_font, Vector2(x, at.y), s, align, w, fs, 6, PAPER)
+		draw_string_outline(_font, Vector2(x, at.y), s, align, w, fs, 9, Color(1.0, 0.96, 0.86, 0.95))
 	draw_string(_font, Vector2(x, at.y), s, align, w, fs, col)
 
 

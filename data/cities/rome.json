@@ -108,8 +108,8 @@
 				"vittoriano"
 			],
 			"map": [
-				300,
-				497
+				165,
+				528
 			],
 			"look": {
 				"palette": {
@@ -170,8 +170,8 @@
 				"st_peters"
 			],
 			"map": [
-				560,
-				493
+				689,
+				570
 			],
 			"look": {
 				"palette": {
@@ -233,8 +233,8 @@
 				"pantheon"
 			],
 			"map": [
-				880,
-				505
+				1079,
+				528
 			],
 			"look": {
 				"palette": {
@@ -297,8 +297,8 @@
 				"st_peters"
 			],
 			"map": [
-				1010,
-				339
+				1041,
+				348
 			],
 			"look": {
 				"palette": {
@@ -364,8 +364,8 @@
 				"colosseum"
 			],
 			"map": [
-				730,
-				356
+				635,
+				475
 			],
 			"look": {
 				"palette": {
@@ -430,8 +430,8 @@
 				"vittoriano"
 			],
 			"map": [
-				640,
-				215
+				597,
+				329
 			],
 			"look": {
 				"palette": {
@@ -499,8 +499,8 @@
 				"colosseum"
 			],
 			"map": [
-				300,
-				165
+				207,
+				153
 			],
 			"look": {
 				"palette": {
