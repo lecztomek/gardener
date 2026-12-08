@@ -93,8 +93,8 @@ func _arm(shoulder: Vector2, hand: Vector2, bend: float, col: Color) -> void:
 	var n := Vector2(-d.y, d.x).normalized()
 	var reach := clampf(1.0 - d.length() / 30.0, 0.0, 1.0)
 	var elbow := mid + n * bend * (3.0 + reach * 8.0)
-	_l(shoulder, elbow, 7.0, col)
-	_l(elbow, hand, 6.5, col)
+	_l(shoulder, elbow, 7.5, col)
+	_l(elbow, hand, 7.0, col)
 	_c(hand, 4.3, SKIN)
 
 
@@ -191,7 +191,7 @@ func _draw() -> void:
 	_e(f2 + Vector2(5, -3), Vector2(8.5, 4.5), BOOT)
 
 	# nożyce i dłonie – pozycje
-	var pivot := o + Vector2(27, -30) + sh_off
+	var pivot := o + Vector2(38, -33) + sh_off
 	var dir := Vector2.RIGHT.rotated(sh_angle)
 	var back_sh := o + Vector2(-5, -42)
 	var front_sh := o + Vector2(8, -41)
@@ -221,10 +221,10 @@ func _draw() -> void:
 	_c(head + Vector2(-10, 0), 3.4, SKIN.darkened(0.06))
 	_c(head + Vector2(13, 1), 4.6, Color("#EE9A86"))
 	DrawUtil.ellipse(self, head + Vector2(2, 4), Vector2(3.5, 2.2), Color(0.95, 0.45, 0.4, 0.5))
-	_e(head + Vector2(9, 7.5), Vector2(10, 4.5), MOUSTACHE)
-	_e(head + Vector2(16, 10), Vector2(3.5, 4), MOUSTACHE)
-	_e(head + Vector2(1, 10), Vector2(3.5, 4), MOUSTACHE)
-	var eye := head + Vector2(6, -2)
+	_e(head + Vector2(9, 7), Vector2(10, 3.2), MOUSTACHE)
+	_e(head + Vector2(17, 8.5), Vector2(3, 2.6), MOUSTACHE)
+	_e(head + Vector2(1, 8.5), Vector2(3, 2.6), MOUSTACHE)
+	var eye := head + Vector2(6, -1)
 	if anim == "happy":
 		draw_arc(eye + Vector2(0, 1), 2.6, PI + 0.3, TAU - 0.3, 8, INK, 2.0)
 	else:
@@ -232,15 +232,15 @@ func _draw() -> void:
 		if blink:
 			draw_line(eye + Vector2(-2, 0), eye + Vector2(2, 0), INK, 1.6)
 		else:
-			draw_circle(eye, 2.3, INK)
+			draw_circle(eye, 2.6, INK)
 			draw_circle(eye + Vector2(0.8, -0.8), 0.8, Color.WHITE)
 	var brow := 2.0 if anim == "sad" else (-1.5 if _shake > 0.1 or _cut_t > 0.0 else 0.0)
 	_l(eye + Vector2(-4, -5 + brow), eye + Vector2(3, -6 - brow), 2.6, HAIR)
 	if anim == "sad":
 		DrawUtil.ellipse(self, head + Vector2(-6, -1 + fmod(t * 10.0, 6.0)), Vector2(2, 3), Color("#7CC6F2"), 8)
-	_e(head + Vector2(0, -9), Vector2(22, 5), HAT)
-	_p(PackedVector2Array([head + Vector2(-10, -11), head + Vector2(10, -11), head + Vector2(8, -23), head + Vector2(-8, -23)]), HAT)
-	_p(PackedVector2Array([head + Vector2(-10, -11), head + Vector2(10, -11), head + Vector2(9.4, -15), head + Vector2(-9.4, -15)]), Color("#3B6E4A"))
+	_e(head + Vector2(0, -12), Vector2(22, 4.5), HAT)
+	_p(PackedVector2Array([head + Vector2(-10, -14), head + Vector2(10, -14), head + Vector2(8, -26), head + Vector2(-8, -26)]), HAT)
+	_p(PackedVector2Array([head + Vector2(-10, -14), head + Vector2(10, -14), head + Vector2(9.4, -18), head + Vector2(-9.4, -18)]), Color("#3B6E4A"))
 
 	# nożyce i przednia ręka (przed tułowiem)
 	if arms_up:
