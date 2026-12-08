@@ -112,7 +112,7 @@ class Layer extends Node2D:
 	const DU = preload("res://scripts/view/draw_util.gd")
 	const BK = preload("res://scripts/view/baked.gd")
 	const BAKE := 0.6
-	const BOUNDS := {"clouds": Vector2(-660, -180), "skyline": Vector2(-450, 90), "hills": Vector2(-330, 400), "roofs": Vector2(-450, 90), "monuments": Vector2(-620, 60)}
+	const BOUNDS := {"clouds": Vector2(-660, -180), "skyline": Vector2(-450, 90), "hills": Vector2(-330, 400), "roofs": Vector2(-450, 90), "monuments": Vector2(-760, -40)}
 	var static_tile := false  # true = ta instancja rysuje jeden kafel do zapieczenia
 	var _baked := {}
 	var k := 0.5
@@ -234,10 +234,10 @@ class Layer extends Node2D:
 		for j in 2:
 			var id := String(list[posmod(tile * 2 + j, list.size())])
 			var px := x0 + 120.0 + j * 800.0
-			var sc := 1.05
+			var sc := 1.15
 			# łagodne wzgórze pod zabytkiem
-			_e(Vector2(px + 200.0, -70.0), Vector2(330.0, 110.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
-			draw_set_transform(Vector2(px, -150.0), 0.0, Vector2(sc, sc))
+			_e(Vector2(px + 220.0, -170.0), Vector2(360.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
+			draw_set_transform(Vector2(px, -250.0), 0.0, Vector2(sc, sc))
 			_landmark(id, 0.0, base)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

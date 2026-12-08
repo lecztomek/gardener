@@ -43,8 +43,9 @@ func _pick_text(key: String, rng: RandomNumberGenerator) -> String:
 func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 	var props: Dictionary = city.get("props", {})
 	var w := rng.randf_range(300.0, 420.0)
-	var heights := [250.0, 360.0, 470.0]
-	var h: float = heights[rng.randi() % heights.size()]
+	# niższe kamienice częściej – nad dachami widać panoramę miasta
+	var roll := rng.randf()
+	var h := 250.0 if roll < 0.45 else (360.0 if roll < 0.85 else 470.0)
 	var tiles := rng.randf() < 0.45
 	var sign := _pick_text("shops", rng) if rng.randf() < 0.55 else ""
 	var b := {
