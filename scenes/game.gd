@@ -574,7 +574,7 @@ func _finish() -> void:
 		await _celebrate()
 	else:
 		await _scold()
-	_show_overlay(title, body, 0)
+	_show_overlay(title, body, 0 if run.success else -1)
 	for i in stars:
 		await get_tree().create_timer(0.35).timeout
 		_stars_shown = i + 1
@@ -653,7 +653,7 @@ func _scold() -> void:
 			_sfx("damage", 0.0)
 			_shake = 0.6
 			v.visible = false)
-	await get_tree().create_timer(1.9).timeout
+	await get_tree().create_timer(2.6).timeout
 
 
 ## Miejsca na balkonach (obok doniczek) w pobliżu ogrodnika – tam pojawiają się sąsiedzi.

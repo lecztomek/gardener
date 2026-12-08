@@ -71,8 +71,8 @@ func _ready() -> void:
 		tw.tween_callback(func():
 			Audio.play("land")
 			_pop.erase(to)
-			_select(to)
-			_busy = false)
+			_busy = false
+			_select(to))
 
 
 func _process(delta: float) -> void:
@@ -163,6 +163,9 @@ func _draw() -> void:
 	_draw_token()
 	_draw_title()
 	draw_set_transform(Vector2.ZERO)
+	# pasek z opisem wybranej dzielnicy
+	draw_rect(Rect2(0, size.y - 122, size.x, 122), Color("#E4CFA6"))
+	draw_rect(Rect2(0, size.y - 122, size.x, 3), INK.lightened(0.3))
 	# winieta krawędzi
 	for k in 6:
 		var a := 0.05 * (6 - k)
@@ -201,17 +204,17 @@ func _draw_river() -> void:
 	draw_polyline(pts, RIVER, 50.0, true)
 	draw_polyline(pts, RIVER.lightened(0.3), 4.0, true)
 	# Isola Tiberina i mosty
-	DrawUtil.ellipse(self, Vector2(470, 520), Vector2(26, 11), PAPER.darkened(0.08), 16)
-	for y in [190.0, 430.0, 585.0]:
+	DrawUtil.ellipse(self, Vector2(470, 440), Vector2(26, 11), PAPER.darkened(0.08), 16)
+	for y in [190.0, 360.0, 503.0]:
 		var x := 450.0 + sin(y / 800.0 * 5.2 + 0.6) * 55.0
 		draw_rect(Rect2(x - 40, y - 6, 80, 12), Color("#D9C29A"))
 		draw_rect(Rect2(x - 40, y - 6, 80, 12), INK.lightened(0.3), false, 2.0)
-	_text("Tevere", Vector2(505, 680), 20, RIVER.darkened(0.45), HORIZONTAL_ALIGNMENT_LEFT)
+	_text("Tevere", Vector2(500, 585), 20, RIVER.darkened(0.45), HORIZONTAL_ALIGNMENT_LEFT)
 
 
 func _draw_landmarks() -> void:
 	# Koloseum
-	var c := Vector2(960, 640)
+	var c := Vector2(1010, 545)
 	DrawUtil.ellipse(self, c, Vector2(44, 24), INK, 24)
 	DrawUtil.ellipse(self, c, Vector2(41, 21), Color("#E3C79A"), 24)
 	DrawUtil.ellipse(self, c + Vector2(0, 3), Vector2(24, 11), Color("#C9A877"), 20)
@@ -229,13 +232,13 @@ func _draw_landmarks() -> void:
 	draw_circle(Vector2(370, 250), 20.0, INK)
 	draw_circle(Vector2(370, 250), 18.0, Color("#D9B98A"))
 	# Panteon
-	var pa := Vector2(720, 300)
+	var pa := Vector2(820, 255)
 	draw_circle(pa, 15.0, INK)
 	draw_circle(pa, 13.0, Color("#E0CDA8"))
 	draw_rect(Rect2(pa.x - 14, pa.y + 8, 28, 10), Color("#E0CDA8"))
 	draw_rect(Rect2(pa.x - 14, pa.y + 8, 28, 10), INK, false, 1.5)
 	# Ołtarz Ojczyzny
-	var v := Vector2(760, 520)
+	var v := Vector2(760, 470)
 	draw_rect(Rect2(v.x - 34, v.y - 12, 68, 22), Color("#F2EEE6"))
 	draw_rect(Rect2(v.x - 34, v.y - 12, 68, 22), INK, false, 1.5)
 	for k in 8:
