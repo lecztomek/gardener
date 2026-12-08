@@ -38,7 +38,10 @@ func _ready() -> void:
 	sky_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sky_layer.add_child(sky_rect)
 	var sun := Sun.new()
-	sun.position = Vector2(1030, 120)
+	var sp: Array = sky.get("sun", [1030, 120])
+	sun.position = Vector2(float(sp[0]), float(sp[1]))
+	if sky.has("sun_col"):
+		sun.modulate = Color(String(sky["sun_col"]))
 	sky_layer.add_child(sun)
 
 	var haze := bottom
@@ -231,13 +234,29 @@ class Layer extends Node2D:
 		if list.is_empty():
 			return
 		var base: Color = c["base"]
+		var hero := String(city.get("hero", ""))
 		for j in 2:
 			var id := String(list[posmod(tile * 2 + j, list.size())])
 			var px := x0 + 120.0 + j * 800.0
 			var sc := 1.15
+			if hero != "":
+				# dzielnica z wielkim zabytkiem: on dominuje kafel, drugi zabytek mniejszy i dalej
+				if j == 0:
+					id = hero
+					sc = float(city.get("hero_scale", 1.8))
+					px = x0 + 40.0
+				else:
+					if id == hero:
+						id = String(list[posmod(tile * 2 + j + 1, list.size())])
+					px = x0 + 1150.0
+					sc = 0.95
 			# łagodne wzgórze pod zabytkiem
-			_e(Vector2(px + 220.0, -170.0), Vector2(360.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
-			draw_set_transform(Vector2(px, -250.0), 0.0, Vector2(sc, sc))
+			if hero != "" and j == 0:
+				pass
+			else:
+				_e(Vector2(px + 220.0, -170.0), Vector2(360.0, 120.0), (c["haze"] as Color).lerp(Color("#9DB27F"), 0.35))
+			var base_y := -70.0 if (hero != "" and j == 0) else -250.0
+			draw_set_transform(Vector2(px, base_y), 0.0, Vector2(sc, sc))
 			_landmark(id, 0.0, base)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -323,6 +342,40 @@ class Layer extends Node2D:
 				_e(Vector2(x + w * 0.5, -54), Vector2(20, 10), bronze)
 				_e(Vector2(x + w * 0.5 + 2, -70), Vector2(6, 10), bronze)
 				return w
+			"navona":
+				# Sant'Agnese in Agone: fasada z kopułą i dwiema dzwonnicami + obelisk z fontanną
+				var cx := x + 180.0
+				draw_rect(Rect2(x, -150, 360, 210), light)
+				draw_rect(Rect2(cx - 80, -190, 160, 40), col)
+				for i in 6:
+					draw_rect(Rect2(cx - 70 + i * 27, -146, 8, 120), dark)
+				draw_colored_polygon(PackedVector2Array([Vector2(cx - 70, -190), Vector2(cx + 70, -190), Vector2(cx, -222)]), light)
+				draw_rect(Rect2(cx - 54, -290, 108, 70), col)
+				for i in 6:
+					draw_rect(Rect2(cx - 48 + i * 19, -284, 5, 56), dark)
+				_e(Vector2(cx, -290), Vector2(66, 70), col)
+				draw_rect(Rect2(cx - 70, -292, 140, 6), dark)
+				for i in 5:
+					var t := -0.75 + i * 0.375
+					draw_line(Vector2(cx + t * 60.0, -292), Vector2(cx + t * 14.0, -352), dark, 2.0)
+				draw_rect(Rect2(cx - 9, -380, 18, 24), col)
+				draw_rect(Rect2(cx - 2, -398, 4, 18), dark)
+				for side in [x + 10.0, x + 290.0]:
+					draw_rect(Rect2(side, -260, 60, 120), col)
+					draw_rect(Rect2(side - 4, -266, 68, 8), light)
+					draw_rect(Rect2(side + 14, -240, 12, 30), dark)
+					draw_rect(Rect2(side + 34, -240, 12, 30), dark)
+					draw_rect(Rect2(side + 10, -300, 40, 34), col)
+					_e(Vector2(side + 30, -300), Vector2(20, 18), col)
+					draw_rect(Rect2(side + 28, -330, 4, 14), dark)
+				# fontanna Czterech Rzek z obeliskiem przed kościołem
+				var ox := x + 470.0
+				_e(Vector2(ox, 40), Vector2(110, 22), light)
+				_e(Vector2(ox, 34), Vector2(96, 14), (c["haze"] as Color).lerp(Color("#7FC3DE"), 0.55))
+				draw_colored_polygon(PackedVector2Array([Vector2(ox - 56, 30), Vector2(ox - 20, -40), Vector2(ox + 24, -44), Vector2(ox + 60, 30)]), dark)
+				draw_colored_polygon(PackedVector2Array([Vector2(ox - 16, -40), Vector2(ox + 16, -40), Vector2(ox + 10, -290), Vector2(ox, -310), Vector2(ox - 10, -290)]), light)
+				draw_line(Vector2(ox, -300), Vector2(ox, -40), dark, 1.5)
+				return 600.0
 			"obelisk":
 				draw_colored_polygon(PackedVector2Array([Vector2(x, 0), Vector2(x + 26, 0), Vector2(x + 20, -230), Vector2(x + 13, -248), Vector2(x + 6, -230)]), light)
 				draw_rect(Rect2(x - 10, -30, 46, 30), dark)

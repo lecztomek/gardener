@@ -14,6 +14,16 @@ func _draw() -> void:
 	if not is_nan(float(b["lamp_x"])):
 		_draw_lamp(float(b["lamp_x"]))
 	_draw_building()
+	match String(b.get("decor", "")):
+		"lights":
+			_draw_wisteria()
+			_draw_festoon()
+		"laundry":
+			_draw_laundry()
+		"market":
+			_draw_market()
+		"ruins":
+			_draw_ruins()
 
 
 func _font() -> Font:
@@ -119,7 +129,7 @@ func _draw_building() -> void:
 	while -floor_y < h - 40.0:
 		for i in cols:
 			var cx := x + step * (i + 0.5)
-			var lit := rng.randf() < 0.2
+			var lit := rng.randf() < float(b.get("lit", 0.2))
 			draw_rect(Rect2(cx - 26, floor_y - 86, 52, 72), trim)
 			draw_rect(Rect2(cx - 30, floor_y - 92, 60, 8), trim.darkened(0.05))
 			draw_rect(Rect2(cx - 21, floor_y - 81, 42, 65), Color("#FFE9A8") if lit else Color("#3C5A73"))
@@ -280,3 +290,187 @@ func _draw_nasone(p: Vector2) -> void:
 	draw_line(p + Vector2(8, -44), p + Vector2(16, -38), iron, 3.0)
 	draw_line(p + Vector2(16, -37), p + Vector2(17, -4), Color(0.6, 0.8, 1.0, 0.8), 2.0)
 	DrawUtil.ellipse(self, p + Vector2(18, -2), Vector2(8, 2), Color(0.6, 0.8, 1.0, 0.6))
+
+
+# ------------------------------------------------------------------ znaki rozpoznawcze dzielnic
+
+func _decor_rng() -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = int(b["seed"]) + 991
+	return r
+
+
+## Trastevere: girlandy żarówek przeciągnięte nad ulicą między kamienicami.
+func _draw_festoon() -> void:
+	var x: float = b["x"]
+	var w: float = b["w"]
+	var h: float = b["h"]
+	var r := _decor_rng()
+	var rows := [-205.0] if h < 360.0 else [-205.0, -315.0]
+	for y0 in rows:
+		var a := Vector2(x - 40.0, y0 - 18.0)
+		var c := Vector2(x + w + 40.0, y0 - 18.0)
+		var sag := r.randf_range(26.0, 40.0)
+		var pts := PackedVector2Array()
+		for i in 25:
+			var t := float(i) / 24.0
+			pts.append(a.lerp(c, t) + Vector2(0, sin(t * PI) * sag))
+		draw_polyline(pts, Color("#2E2622"), 2.0)
+		var n := int((c.x - a.x) / 30.0)
+		for i in n:
+			var t := (float(i) + 0.5) / float(n)
+			var p := a.lerp(c, t) + Vector2(0, sin(t * PI) * sag + 6.0)
+			draw_circle(p, 10.0, Color(1.0, 0.85, 0.45, 0.22))
+			draw_circle(p, 4.5, Color("#FFE9A0"))
+			draw_circle(p + Vector2(-1, -1), 1.8, Color.WHITE)
+
+
+## Trastevere: fioletowa glicynia zwisająca spod balkonów i z narożników.
+func _draw_wisteria() -> void:
+	var x: float = b["x"]
+	var w: float = b["w"]
+	var r := _decor_rng()
+	for bal in b["balconies"]:
+		if r.randf() < 0.35:
+			continue
+		var y := float(bal["y"]) + 14.0
+		var cx := r.randf_range(float(bal["l"]) + 30.0, float(bal["r"]) - 30.0)
+		for k in 7:
+			var px := cx + (k - 3) * 11.0 + r.randf_range(-3, 3)
+			var len := r.randf_range(22.0, 48.0)
+			draw_line(Vector2(px, y), Vector2(px + 2, y + len * 0.4), Color("#5F7F3A"), 2.0)
+			var yy := y + 4.0
+			while yy < y + len:
+				var rad := lerpf(5.5, 2.5, (yy - y) / len)
+				var col := Color("#9C6FCF").lerp(Color("#D8B8F0"), r.randf() * 0.6)
+				draw_circle(Vector2(px + sin(yy * 0.2) * 2.0, yy), rad, col)
+				yy += 4.5
+		for k in 5:
+			DrawUtil.ellipse(self, Vector2(cx + (k - 2) * 14.0, y - 2), Vector2(9, 5), Color("#5F8F3A"), 10)
+
+
+## Monti: sznury z praniem rozwieszone przez fasadę.
+func _draw_laundry() -> void:
+	var x: float = b["x"]
+	var w: float = b["w"]
+	var h: float = b["h"]
+	var r := _decor_rng()
+	var rows := [-170.0]
+	if h >= 360.0:
+		rows.append(-280.0)
+	var cloth := [Color("#F4F1E8"), Color("#E8573C"), Color("#3E7BB8"), Color("#F2B33D"), Color("#B85C9E"), Color("#9ED3C6"), Color("#FFFFFF")]
+	for y0 in rows:
+		var a := Vector2(x + 6.0, y0)
+		var c := Vector2(x + w - 6.0, y0)
+		var sag := 16.0
+		var pts := PackedVector2Array()
+		for i in 17:
+			var t := float(i) / 16.0
+			pts.append(a.lerp(c, t) + Vector2(0, sin(t * PI) * sag))
+		draw_polyline(pts, Color("#6B5E54"), 1.5)
+		var px := a.x + 20.0
+		while px < c.x - 30.0:
+			var t := (px - a.x) / (c.x - a.x)
+			var top := Vector2(px, y0 + sin(t * PI) * sag)
+			var col: Color = cloth[r.randi() % cloth.size()]
+			var kind := r.randi() % 3
+			var line := col.darkened(0.35)
+			match kind:
+				0:  # koszulka
+					var poly := PackedVector2Array([top + Vector2(-14, 0), top + Vector2(14, 0), top + Vector2(20, 10), top + Vector2(12, 12), top + Vector2(12, 36), top + Vector2(-12, 36), top + Vector2(-12, 12), top + Vector2(-20, 10)])
+					draw_colored_polygon(poly, col)
+					poly.append(poly[0])
+					draw_polyline(poly, line, 1.5)
+					px += 44.0
+				1:  # prześcieradło
+					var sw := r.randf_range(36, 56)
+					draw_rect(Rect2(top + Vector2(-2, 0), Vector2(sw, 46)), col)
+					draw_rect(Rect2(top + Vector2(-2, 0), Vector2(sw, 46)), line, false, 1.5)
+					draw_line(top + Vector2(sw * 0.5, 4), top + Vector2(sw * 0.5, 44), col.darkened(0.08), 2.0)
+					px += sw + 14.0
+				_:  # skarpety
+					for s in 2:
+						var o := top + Vector2(s * 12.0, 0)
+						draw_rect(Rect2(o, Vector2(7, 16)), col)
+						draw_rect(Rect2(o + Vector2(0, 12), Vector2(12, 6)), col)
+					px += 34.0
+			draw_rect(Rect2(top + Vector2(-2, -3), Vector2(4, 6)), Color("#C9A877"))
+
+
+## Campo de' Fiori: stragany z kwiatami, owocami i białymi parasolami.
+func _draw_market() -> void:
+	var x: float = b["x"]
+	var w: float = b["w"]
+	var r := _decor_rng()
+	var n := 1 if w < 360.0 else 2
+	for i in n:
+		var sx := x + w * (0.12 + 0.48 * i) + r.randf_range(0, 30)
+		var sw := 120.0
+		var wood := Color("#8A5A35")
+		# parasol
+		var top := Vector2(sx + sw * 0.5, -150)
+		var canvas := Color("#F7F3EA") if r.randf() < 0.6 else Color("#E8573C")
+		draw_line(top, Vector2(top.x, 0), Color("#5B4636"), 3.0)
+		var um := PackedVector2Array()
+		for k in 13:
+			var a := PI + PI * float(k) / 12.0
+			um.append(top + Vector2(cos(a) * 82.0, sin(a) * 26.0 + 22.0))
+		draw_colored_polygon(um, canvas.darkened(0.25))
+		var um2 := PackedVector2Array()
+		for k in 13:
+			var a := PI + PI * float(k) / 12.0
+			um2.append(top + Vector2(cos(a) * 79.0, sin(a) * 24.0 + 21.0))
+		draw_colored_polygon(um2, canvas)
+		for k in 6:
+			var ex := top.x - 79.0 + k * 31.6
+			draw_circle(Vector2(ex + 15.8, top.y + 22), 15.8, canvas)
+		# stół i skrzynki
+		draw_rect(Rect2(sx, -44, sw, 8), wood)
+		draw_line(Vector2(sx + 8, -36), Vector2(sx + 8, 0), wood.darkened(0.2), 4.0)
+		draw_line(Vector2(sx + sw - 8, -36), Vector2(sx + sw - 8, 0), wood.darkened(0.2), 4.0)
+		var goods := [Color("#E8423F"), Color("#F2C14E"), Color("#9B7FD4"), Color("#F5B8C8"), Color("#6AA35B"), Color("#F28C38")]
+		for k in 4:
+			var cx := sx + 6 + k * 28.0
+			draw_rect(Rect2(cx, -62, 26, 18), Color("#B88A5C"))
+			draw_rect(Rect2(cx, -62, 26, 18), wood.darkened(0.3), false, 1.0)
+			var g: Color = goods[r.randi() % goods.size()]
+			for m in 5:
+				draw_circle(Vector2(cx + 4 + m * 4.5, -64 - (m % 2) * 3.0), 4.0, g)
+		# wiadra z kwiatami pod stołem
+		for k in 2:
+			var bx := sx + 20 + k * 60.0
+			draw_rect(Rect2(bx, -20, 22, 20), Color("#8FA3AD"))
+			var f: Color = goods[r.randi() % goods.size()]
+			for m in 6:
+				draw_line(Vector2(bx + 11, -20), Vector2(bx + 2 + m * 3.6, -38), Color("#4E8A3C"), 1.5)
+				draw_circle(Vector2(bx + 2 + m * 3.6, -40), 3.2, f)
+
+
+## Ghetto: fragmenty antycznych kolumn (Portyk Oktawii) między kamienicami.
+func _draw_ruins() -> void:
+	var x: float = b["x"]
+	var gl: float = b["ground_l"]
+	var r := _decor_rng()
+	if r.randf() < 0.35:
+		return
+	var stone := Color("#E6DCC8")
+	var shade := Color("#BFB29A")
+	var bx := gl + 34.0
+	var heights := [230.0, 250.0, r.randf_range(120.0, 190.0)]
+	for i in 3:
+		var cx := bx + i * 52.0
+		var hh: float = heights[i]
+		draw_rect(Rect2(cx - 15, -hh, 30, hh), stone)
+		for f in 4:
+			draw_line(Vector2(cx - 9 + f * 6, -hh + 6), Vector2(cx - 9 + f * 6, -6), shade, 2.0)
+		draw_rect(Rect2(cx - 20, -12, 40, 12), shade)
+		draw_rect(Rect2(cx - 19, -hh - 10, 38, 10), stone.darkened(0.05))
+		draw_rect(Rect2(cx - 17, -hh - 16, 34, 6), shade)
+		if i == 2:
+			# złamany wierzchołek
+			draw_colored_polygon(PackedVector2Array([Vector2(cx - 15, -hh), Vector2(cx + 15, -hh), Vector2(cx + 15, -hh - 8), Vector2(cx + 2, -hh + 6), Vector2(cx - 8, -hh - 10)]), stone)
+	# belkowanie nad pierwszymi dwiema kolumnami, odłamane z prawej
+	draw_colored_polygon(PackedVector2Array([Vector2(bx - 26, -266), Vector2(bx + 74, -266), Vector2(bx + 82, -252), Vector2(bx + 70, -240), Vector2(bx - 26, -240)]), stone)
+	draw_line(Vector2(bx - 26, -253), Vector2(bx + 76, -253), shade, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(bx - 30, -266), Vector2(bx + 20, -296), Vector2(bx + 66, -266)]), stone.darkened(0.03))
+	DrawUtil.ellipse(self, Vector2(bx + 60, -6), Vector2(70, 8), Color(0, 0, 0, 0.12), 16)

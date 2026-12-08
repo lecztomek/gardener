@@ -100,7 +100,7 @@
 				"max": 18,
 				"perfect_bonus": 1.8
 			},
-			"tint": "#FFF8EC",
+			"tint": "#FFF9EE",
 			"monuments": [
 				"st_peters",
 				"colosseum",
@@ -136,9 +136,14 @@
 					"VIA DELLA SCALA"
 				],
 				"sky": {
-					"top": "#6FB8EC",
-					"bottom": "#FFE3B8"
-				}
+					"top": "#8CC8F0",
+					"bottom": "#FFE9C2",
+					"sun": [
+						300,
+						150
+					]
+				},
+				"decor": "lights"
 			},
 			"new": []
 		},
@@ -162,7 +167,7 @@
 				"max": 18,
 				"perfect_bonus": 1.7
 			},
-			"tint": "#FFF6E6",
+			"tint": "#FFFFFF",
 			"monuments": [
 				"vittoriano",
 				"pantheon",
@@ -195,9 +200,12 @@
 					"VIA DELLA REGINELLA"
 				],
 				"sky": {
-					"top": "#5FAEE8",
-					"bottom": "#FFDDA8"
-				}
+					"top": "#3E9BE6",
+					"bottom": "#D6ECF8"
+				},
+				"decor": "ruins",
+				"hero": "vittoriano",
+				"hero_scale": 1.5
 			},
 			"new": [
 				"cactus"
@@ -225,7 +233,7 @@
 				"under_penalty": 1.5,
 				"over_penalty": 2.5
 			},
-			"tint": "#FFF3DE",
+			"tint": "#FFF2DC",
 			"monuments": [
 				"colosseum",
 				"vittoriano",
@@ -258,9 +266,11 @@
 					"VIA CELIO VIBENNA"
 				],
 				"sky": {
-					"top": "#4FA8E8",
-					"bottom": "#FFD9A0"
-				}
+					"top": "#4E9FDC",
+					"bottom": "#FFD08A"
+				},
+				"hero": "colosseum",
+				"hero_scale": 1.9
 			},
 			"new": [
 				"hydrangea"
@@ -289,7 +299,7 @@
 				"under_penalty": 1.5,
 				"over_penalty": 2.5
 			},
-			"tint": "#FFF1DA",
+			"tint": "#FFEEDD",
 			"monuments": [
 				"colosseum",
 				"pantheon",
@@ -324,9 +334,10 @@
 					"PIAZZA MADONNA DEI MONTI"
 				],
 				"sky": {
-					"top": "#4FA0E0",
-					"bottom": "#FFD49A"
-				}
+					"top": "#6AA8D8",
+					"bottom": "#FFD9A8"
+				},
+				"decor": "laundry"
 			},
 			"new": [
 				"lemon"
@@ -356,7 +367,7 @@
 				"under_penalty": 1.5,
 				"over_penalty": 2.5
 			},
-			"tint": "#FFEBD2",
+			"tint": "#FFFCEC",
 			"monuments": [
 				"pantheon",
 				"st_peters",
@@ -390,9 +401,10 @@
 					"PIAZZA FARNESE"
 				],
 				"sky": {
-					"top": "#5EA4DE",
-					"bottom": "#FFC98A"
-				}
+					"top": "#55B4EA",
+					"bottom": "#FFF2CC"
+				},
+				"decor": "market"
 			},
 			"new": [
 				"sunflower"
@@ -422,7 +434,7 @@
 				"under_penalty": 2.0,
 				"over_penalty": 3.0
 			},
-			"tint": "#FFE2CC",
+			"tint": "#FFD6C2",
 			"monuments": [
 				"pantheon",
 				"st_peters",
@@ -456,9 +468,17 @@
 					"VIA DELLA PACE"
 				],
 				"sky": {
-					"top": "#6A9AD8",
-					"bottom": "#FFB87A"
-				}
+					"top": "#6476C2",
+					"bottom": "#FF956A",
+					"sun": [
+						880,
+						330
+					],
+					"sun_col": "#FFB07A"
+				},
+				"hero": "navona",
+				"hero_scale": 1.45,
+				"lit": 0.45
 			},
 			"new": [
 				"bonsai"
@@ -491,7 +511,7 @@
 				"under_penalty": 2.0,
 				"over_penalty": 3.0
 			},
-			"tint": "#F4D9D2",
+			"tint": "#BFB4DE",
 			"monuments": [
 				"st_peters",
 				"st_peters",
@@ -525,9 +545,17 @@
 					"BORGO VITTORIO"
 				],
 				"sky": {
-					"top": "#7C8CC8",
-					"bottom": "#F7A98A"
-				}
+					"top": "#2E3570",
+					"bottom": "#E27D93",
+					"sun": [
+						1080,
+						110
+					],
+					"sun_col": "#E8E2FF"
+				},
+				"hero": "st_peters",
+				"hero_scale": 1.75,
+				"lit": 0.75
 			},
 			"new": [
 				"olive"

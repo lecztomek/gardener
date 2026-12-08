@@ -64,6 +64,8 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 		"balconies": [],
 		"floors": {},
 		"seed": rng.randi(),
+		"decor": String(city.get("decor", "")),
+		"lit": float(city.get("lit", 0.2)),
 		"lamp_x": NAN,
 		"ground_l": x - 700.0,
 		"ground_r": x + w + 130.0,

@@ -101,11 +101,11 @@ func _ready() -> void:
 	level_species = level.get("species", ["lavender", "geranium", "rose"])
 	# wygląd dzielnicy: kolory kamienic, szyldy, ulice, niebo, zabytki w tle
 	var look: Dictionary = level.get("look", {})
-	for k in ["shops", "streets", "sky"]:
-		if look.has(k):
+	for k in look:
+		if k == "palette":
+			(city["palette"] as Dictionary).merge(look["palette"], true)
+		else:
 			city[k] = look[k]
-	if look.has("palette"):
-		(city["palette"] as Dictionary).merge(look["palette"], true)
 	if level.has("monuments"):
 		city["monuments"] = level["monuments"]
 	city["district"] = level.get("name", city.get("district", ""))
