@@ -22,6 +22,7 @@ static func toon(color: Color, outline: float = 0.0, vertex_colors: bool = false
 	m.rim_tint = 0.6
 	if vertex_colors:
 		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	if emission > 0.0:
 		m.emission_enabled = true
