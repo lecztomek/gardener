@@ -1,0 +1,28 @@
+# Balcony Rush
+
+Mobilna gra zręcznościowa 2D (Godot 4 + GDScript): ogrodnik podróżuje po świecie
+i przycina rośliny na balkonach. Dwa przyciski: **PRZYTNIJ** i **DALEJ**.
+
+> Two buttons. Every second counts. A whole world to discover.
+
+## Wersja w przeglądarce
+
+Każdy push na `main` buduje wersję webową i publikuje ją na GitHub Pages:
+**https://lecztomek.github.io/gardener/**
+
+Sterowanie na komputerze: `Spacja`/`J` – przytnij, `Enter`/`K` – dalej.
+
+## Uruchomienie lokalnie
+
+1. Zainstaluj [Godot 4.3+](https://godotengine.org/download).
+2. Otwórz `project.godot` i naciśnij F5.
+
+## Etapy
+
+- [x] 0. Szkielet projektu + build webowy na GitHub Pages
+- [ ] 1. Logika rdzenia (cięcia, czas, combo, cele) + testy
+- [ ] 2. Dane: rośliny, balans, Rzym (JSON)
+- [ ] 3. Generator planszy z modułów
+- [ ] 4. Grywalny prototyp (grafika z kodu, HUD, kamera)
+- [ ] 5. Menu, poziomy, podsumowanie, zapis
+- [ ] 6. Sklep, Endless, kolekcja, dźwięk
