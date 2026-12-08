@@ -18,7 +18,7 @@ const LEVEL_RANK := {"street": 0, "b1": 1, "b2": 2, "roof": 3}
 const PLANTS_PER_FLOOR := {"street": Vector2i(1, 2), "b1": Vector2i(1, 3), "b2": Vector2i(1, 2), "roof": Vector2i(1, 3)}
 const LOOKAHEAD := 8
 const MAX_QUEUE := 8
-const STAND_OFFSET := Vector2(-36, 0)
+const STAND_OFFSET := Vector2(-62, 0)
 const CAM_OFFSET := Vector2(190, -80)
 const CAM_ZOOM := 1.35
 
@@ -197,17 +197,19 @@ func _add_building() -> void:
 		var f: Dictionary = floors[key]
 		var lim: Vector2i = PLANTS_PER_FLOOR[key]
 		var n := rng.randi_range(lim.x, lim.y)
-		var lo := float(f["l"]) + 40.0
+		var lo := float(f["l"]) + 70.0
 		var hi := float(f["r"])
 		if key == "street":
 			lo = float(b["x"]) + 60.0
 			hi = float(b["x"]) + float(b["w"]) * 0.75
+		# rośliny co najmniej ~95 px od siebie, żeby ogrodnik stał z boku, a nie na poprzedniej
+		n = clampi(n, 1, maxi(1, int((hi - lo) / 95.0)))
 		for i in n:
 			var sp: Dictionary = species[level_species[rng.randi() % level_species.size()]]
 			var p := Plant.new(sp)
 			p.first_on_balcony = i == 0
 			p.last_on_balcony = i == n - 1
-			var t := float(i + 1) / float(n + 1)
+			var t := (float(i) + 0.5) / float(n)
 			var pos := Vector2(lerpf(lo, hi, t), float(f["y"]))
 			var stand := pos + STAND_OFFSET
 			var lx := NAN

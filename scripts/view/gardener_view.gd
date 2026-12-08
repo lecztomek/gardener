@@ -115,7 +115,7 @@ func _draw() -> void:
 	var lean := 0.0
 	var head_dy := 0.0
 	var sh_off := Vector2.ZERO  # przesunięcie nożyc
-	var sh_angle := -0.15  # kąt ostrzy (0 = poziomo w prawo)
+	var sh_angle := -0.3  # kąt ostrzy (0 = poziomo w prawo)
 	var open := 0.12
 	var pocket := false
 	var arms_up := false
@@ -158,8 +158,8 @@ func _draw() -> void:
 		var k := 1.0 - _cut_t / _cut_len
 		var snap := sin(k * PI)
 		open = 0.55 * (1.0 - k)
-		sh_off = Vector2(7.0 * snap, -2.0 * snap)
-		sh_angle = -0.1
+		sh_off = Vector2(6.0 * snap, -4.0 * snap)
+		sh_angle = -0.35 - 0.15 * snap
 		lean = 0.1 * snap
 		head_dy = -1.5 * snap
 
@@ -199,7 +199,7 @@ func _draw() -> void:
 		_arm(back_sh, o + Vector2(-9 + swing, -22), SHIRT.darkened(0.12))
 
 	# tułów i fartuch
-	_e(o + Vector2(0, -32), Vector2(17, 16), SHIRT)
+	_e(o + Vector2(2, -32), Vector2(13, 15), SHIRT)
 	_p(PackedVector2Array([o + Vector2(-7, -40), o + Vector2(10, -40), o + Vector2(12, -28), o + Vector2(17, -12), o + Vector2(-13, -12), o + Vector2(-9, -28)]), OVERALL)
 	_p(PackedVector2Array([o + Vector2(-2, -27), o + Vector2(9, -27), o + Vector2(9, -20), o + Vector2(-2, -20)]), OVERALL.darkened(0.12))
 	if pocket:
