@@ -301,6 +301,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_press("next")
 			KEY_ESCAPE:
 				_go_menu()
+			KEY_F8, KEY_F7:
+				# testowe: natychmiastowa wygrana (F8) / przegrana (F7)
+				if state != State.FINISHED and state != State.READY:
+					run.perfect_count = run.objective_target() if event.keycode == KEY_F8 else run.perfect_count
+					run.confirmed_count = maxi(run.confirmed_count, run.perfect_count)
+					run._finish(event.keycode == KEY_F8, "time")
 
 
 func _press(action: String) -> void:
