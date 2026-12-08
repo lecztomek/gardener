@@ -157,7 +157,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and event.device != -1):
 		var p: Vector2 = (event.position - _origin()) / _scale()
 		for i in levels.size():
-			if p.distance_to(_pos(i)) < 48.0:
+			if p.distance_to(_pos(i)) < 42.0:
 				if i == sel:
 					_play()
 				else:
@@ -219,15 +219,15 @@ func _draw_node(i: int) -> void:
 		open = float(_pop[i]) > 0.5
 	if i == sel:
 		var pulse := 1.0 + 0.08 * sin(_t * 5.0)
-		draw_circle(p, 44.0 * pulse, Color(1, 0.85, 0.3, 0.45))
-	var r := 32.0 * k
+		draw_circle(p, 34.0 * pulse, Color(1, 0.85, 0.3, 0.45))
+	var r := 25.0 * k
 	draw_circle(p + Vector2(0, 4), r + 3, Color(0, 0, 0, 0.18))
 	draw_circle(p, r + 3, INK)
 	var fill := (GREEN if best > 0 else TERRA) if open else Color("#A89C8A")
 	draw_circle(p, r, fill)
 	draw_circle(p + Vector2(-8, -9), r * 0.35, fill.lightened(0.25))
 	if open:
-		_text(str(i + 1), p + Vector2(0, 11), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		_text(str(i + 1), p + Vector2(0, 9), 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
 		# kłódka
 		draw_arc(p + Vector2(0, -5), 9.0, PI, TAU, 12, Color("#5B5148"), 4.0)
@@ -235,18 +235,18 @@ func _draw_node(i: int) -> void:
 		draw_circle(p + Vector2(0, 3), 3.0, Color("#A89C8A"))
 	# gwiazdki
 	for s in 3:
-		var c := p + Vector2((s - 1) * 22.0, 46.0)
+		var c := p + Vector2((s - 1) * 20.0, 38.0)
 		var pts := DrawUtil.star_points(c, 10.0, 4.5)
 		draw_colored_polygon(pts, Color("#FFC93C") if s < best else Color(0.35, 0.25, 0.15, 0.25))
 	# nazwa
-	_text(String(l.get("name", "")), p + Vector2(0, 76), 23, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
+	_text(String(l.get("name", "")), p + Vector2(0, 66), 22, INK, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if _pop.has(i):
 		var v := float(_pop[i])
 		draw_circle(p, (40.0 + v * 40.0), Color(1, 0.9, 0.4, (1.0 - v) * 0.6))
 
 
 func _draw_token() -> void:
-	var p := _token + Vector2(0, -62 - absf(sin(_t * 4.0)) * 6.0)
+	var p := _token + Vector2(0, -52 - absf(sin(_t * 4.0)) * 6.0)
 	draw_circle(p + Vector2(0, 54), 10.0, Color(0, 0, 0, 0.15))
 	# głowa ogrodnika: twarz, siwe wąsy, słomkowy kapelusz
 	draw_circle(p, 17.0, Color("#3A2418"))
