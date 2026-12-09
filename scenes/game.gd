@@ -53,6 +53,7 @@ var rng := RandomNumberGenerator.new()
 
 var street: StreetView
 var plant_layer: Node2D
+var hang_layer: Node2D  # skrzynki zawieszone na barierkach – przed barierką
 var gardener: GardenerView
 var ambient: Ambient
 var fx: Node2D
@@ -144,6 +145,8 @@ func _ready() -> void:
 	gardener = GardenerView.new()
 	_world.add_child(gardener)
 	_world.add_child(street.rails)
+	hang_layer = Node2D.new()
+	_world.add_child(hang_layer)
 	_world.add_child(traffic)
 	_world.add_child(crowd)
 	ambient = Ambient.new()
@@ -263,7 +266,13 @@ func _add_building() -> void:
 			v.pot_style = String(city.get("pots", "terracotta"))
 			v.setup(sp, plants.size() * 7 + rng.randi() % 50)
 			v.position = pos
-			plant_layer.add_child(v)
+			if key in ["b1", "b2"] and rng.randf() < float(city.get("hanging", 0.0)):
+				# wisi na zewnątrz barierki: górna krawędź skrzynki na poręczy
+				v.hanging = true
+				v.position = pos + Vector2(0, -8)
+				hang_layer.add_child(v)
+			else:
+				plant_layer.add_child(v)
 			views.append(v)
 		prev_key = key
 	_next_x += float(b["w"]) + rng.randf_range(60.0, 110.0)

@@ -220,6 +220,7 @@
 				"weather": "clouds",
 				"balcony": "stone",
 				"pots": "glazed",
+				"hanging": 0.6,
 				"people": [
 					"gent",
 					"nonna",
@@ -370,6 +371,7 @@
 				"weather": "rain",
 				"balcony": "bars",
 				"pots": "zinc",
+				"hanging": 0.45,
 				"people": [
 					"student",
 					"girl",
@@ -532,6 +534,7 @@
 				"weather": "clear",
 				"balcony": "stone",
 				"pots": "majolica",
+				"hanging": 0.6,
 				"people": [
 					"tourist",
 					"musician",
@@ -619,6 +622,7 @@
 				"weather": "stars",
 				"balcony": "stone",
 				"pots": "stone",
+				"hanging": 0.65,
 				"people": [
 					"priest",
 					"nun",

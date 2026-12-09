@@ -256,7 +256,7 @@ func _draw_token() -> void:
 	var open := 0.22 + (0.2 * absf(sin(walk)) if _moving else 0.06 * maxf(sin(_t * 2.5), 0.0))
 	var bob := absf(sin(walk)) * 5.0 if _moving else 0.0
 	var foot := _token + Vector2(0, -14 - bob)
-	draw_set_transform(_origin() + foot * _scale(), sin(walk) * 0.12 if _moving else 0.0, Vector2(_face, 1.0) * _scale())
+	draw_set_transform(_origin() + foot * _scale(), sin(walk) * 0.12 if _moving else 0.0, Vector2(_face, 1.0) * _scale() * 1.25)
 	DrawUtil.ellipse(self, Vector2(0, 2 + bob), Vector2(16, 4), Color(0, 0, 0, 0.2), 16)
 	var piv := Vector2(0, -30)
 	var steel := Color("#C9D1D9")

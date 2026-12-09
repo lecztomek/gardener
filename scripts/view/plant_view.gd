@@ -40,6 +40,8 @@ var _fx_node: Node2D
 
 ## Styl doniczki zależny od dzielnicy: terracotta, majolika, cynk, kamień, zielona glazura.
 var pot_style := "terracotta"
+## Skrzynka zawieszona na zewnątrz barierki (haki na poręczy). (0,0) = dno skrzynki.
+var hanging := false
 
 
 func setup(p_species: Dictionary, seed_value: int) -> void:
@@ -58,7 +60,7 @@ func _ready() -> void:
 	_pot_node = Node2D.new()
 	_pot_node.draw.connect(_draw_pot)
 	var pot_bake = Baked.new()
-	pot_bake.setup(_pot_node, Rect2(-24, -34, 48, 40), 1.3)
+	pot_bake.setup(_pot_node, Rect2(-26, -46, 52, 52), 1.3)
 	add_child(pot_bake)
 	# liście rysowane raz do tekstury (przerysowanie tylko przy zmianie wyglądu)
 	_fol_node = Node2D.new()
@@ -160,7 +162,8 @@ func _process(delta: float) -> void:
 func _draw_pot() -> void:
 	# cień na balkonie + doniczka (zapieczone do tekstury)
 	var ci := _pot_node
-	DrawUtil.ellipse(ci, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
+	if not hanging:
+		DrawUtil.ellipse(ci, Vector2(2, 0), Vector2(20, 4), Color(0, 0, 0, 0.18))
 	var body := POT
 	var rim := POT_RIM
 	match pot_style:
@@ -176,6 +179,24 @@ func _draw_pot() -> void:
 		"glazed":
 			body = Color("#3E8A6A")
 			rim = Color("#2F6E54")
+	if hanging:
+		# skrzynka na hakach przewieszonych przez poręcz
+		var box := POT if pot_style in ["stone", "zinc"] else body
+		var hook := Color("#3A3433")
+		for hx in [-12.0, 12.0]:
+			ci.draw_line(Vector2(hx, -22), Vector2(hx, -38), hook, 2.5)
+			ci.draw_arc(Vector2(hx - 4, -38), 4.0, PI, TAU, 8, hook, 2.5)
+			ci.draw_line(Vector2(hx - 8, -38), Vector2(hx - 8, -33), hook, 2.5)
+		ci.draw_rect(Rect2(-22, -27, 44, 27), OUTLINE)
+		ci.draw_rect(Rect2(-20.5, -25.5, 41, 24), box)
+		ci.draw_rect(Rect2(-22, -30, 44, 7), OUTLINE)
+		ci.draw_rect(Rect2(-20.5, -29, 41, 5), rim)
+		ci.draw_rect(Rect2(-18, -22, 5, 18), box.lightened(0.18))
+		ci.draw_rect(Rect2(12, -22, 6, 20), box.darkened(0.12))
+		if pot_style == "majolica":
+			for k in 4:
+				ci.draw_circle(Vector2(-11 + k * 7.3, -12), 3.0, rim)
+		return
 	if pot_style == "zinc":
 		# ocynkowane wiadro z uchwytem
 		ci.draw_rect(Rect2(-15, -27, 30, 28), OUTLINE)
