@@ -262,8 +262,8 @@ func _draw_token() -> void:
 	var steel := Color("#C9D1D9")
 	var dark := Color("#3A2418")
 	var red := Color("#D1495B")
-	for side in [-1.0, 1.0]:
-		var a := PI * 0.5 + side * open
+	for side: float in [-1.0, 1.0]:
+		var a: float = PI * 0.5 + side * open
 		var tip := piv + Vector2(cos(a), sin(a)) * 30.0
 		var back := piv - Vector2(cos(a), sin(a)) * 6.0
 		var n := Vector2(-sin(a), cos(a)) * 4.5
@@ -272,7 +272,7 @@ func _draw_token() -> void:
 		draw_colored_polygon(blade, steel)
 		draw_line(back, tip, steel.lightened(0.4), 1.4)
 		# rączka (pętla) w górę, po przeciwnej stronie osi
-		var h_a := -PI * 0.5 - side * (open * 0.8 + 0.25)
+		var h_a: float = -PI * 0.5 - side * (open * 0.8 + 0.25)
 		var grip := piv + Vector2(cos(h_a), sin(h_a)) * 22.0
 		draw_line(piv, grip, dark, 9.0)
 		draw_line(piv, grip, red, 6.0)
