@@ -4,6 +4,7 @@ extends Control
 
 const JsonData = preload("res://scripts/core/json_data.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
+const GardenerView = preload("res://scripts/view/gardener_view.gd")
 const GAME_SCENE := "res://scenes/game.tscn"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const DESIGN := Vector2(1280, 720)
@@ -25,6 +26,9 @@ var _font: Font
 var _play_btn: Button
 var _back_btn: Button
 var _info: Label
+var _walker: Node2D  # mały ogrodnik chodzący po mapie
+var _prev_token := Vector2.ZERO
+var _face := 1.0
 var _map_tex: Texture2D = preload("res://assets/map/rome.jpg")
 
 
@@ -37,6 +41,9 @@ func _ready() -> void:
 	while sel > 0 and not Progress.is_unlocked(levels, sel):
 		sel -= 1
 	_token = _pos(sel)
+	_prev_token = _token
+	_walker = GardenerView.new()
+	add_child(_walker)
 
 	_play_btn = _button("GRAJ", TERRA)
 	_place(_play_btn, Control.PRESET_TOP_RIGHT, -250, 168, -24, 240)
@@ -88,6 +95,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_update_walker()
 	queue_redraw()
 
 
@@ -246,18 +254,19 @@ func _draw_node(i: int) -> void:
 
 
 func _draw_token() -> void:
-	var p := _token + Vector2(0, -52 - absf(sin(_t * 4.0)) * 6.0)
-	draw_circle(p + Vector2(0, 54), 10.0, Color(0, 0, 0, 0.15))
-	# głowa ogrodnika: twarz, siwe wąsy, słomkowy kapelusz
-	draw_circle(p, 17.0, Color("#3A2418"))
-	draw_circle(p, 15.5, Color("#F2C29B"))
-	draw_circle(p + Vector2(7, 3), 5.0, Color("#E07A6B"))
-	DrawUtil.ellipse(self, p + Vector2(2, 9), Vector2(11, 4), Color("#C9C3BB"), 14)
-	draw_circle(p + Vector2(-2, -2), 2.2, Color("#3A2418"))
-	DrawUtil.ellipse(self, p + Vector2(0, -12), Vector2(26, 6), Color("#3A2418"), 18)
-	DrawUtil.ellipse(self, p + Vector2(0, -12), Vector2(24.5, 4.8), Color("#E8C36A"), 18)
-	DrawUtil.ellipse(self, p + Vector2(0, -19), Vector2(13, 9), Color("#E8C36A"), 16)
-	draw_rect(Rect2(p.x - 13, p.y - 16, 26, 4), Color("#3E8E5A"))
+	draw_circle(_token + Vector2(0, -2), 12.0, Color(0, 0, 0, 0.18))
+
+
+## Ogrodnik na mapie: ta sama postać co w grze, idzie między dzielnicami.
+func _update_walker() -> void:
+	var d := _token - _prev_token
+	_prev_token = _token
+	if absf(d.x) > 0.05:
+		_face = signf(d.x)
+	_walker.set_anim("walk" if d.length() > 0.05 else "idle")
+	var k := _scale()
+	_walker.position = _origin() + (_token + Vector2(0, -4)) * k
+	_walker.scale = Vector2(_face * 0.42 * k, 0.42 * k)
 
 
 func _draw_title() -> void:
