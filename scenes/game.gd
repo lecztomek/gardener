@@ -143,6 +143,7 @@ func _ready() -> void:
 	_world.add_child(plant_layer)
 	gardener = GardenerView.new()
 	_world.add_child(gardener)
+	_world.add_child(street.rails)
 	_world.add_child(traffic)
 	_world.add_child(crowd)
 	ambient = Ambient.new()

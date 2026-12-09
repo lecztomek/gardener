@@ -7,9 +7,15 @@ const IRON := Color("#3A3433")
 
 var b: Dictionary  # dane kamienicy (StreetView.make_building)
 var pal: Dictionary  # kolory miasta (Color)
+var rails_only := false  # tylko barierki (warstwa przed ogrodnikiem i doniczkami)
 
 
 func _draw() -> void:
+	if rails_only:
+		var trim0: Color = pal["trim"]
+		for bal in b["balconies"]:
+			_draw_rail(float(bal["l"]), float(bal["r"]), float(bal["y"]), trim0)
+		return
 	_draw_ground()
 	if not is_nan(float(b["lamp_x"])):
 		_draw_lamp(float(b["lamp_x"]))
@@ -256,6 +262,10 @@ func _draw_balcony(bl: float, br: float, by: float, trim: Color) -> void:
 	draw_rect(Rect2(bl - 8, by, br - bl + 16, 3), trim.lightened(0.2))
 	for cx3 in [bl + 10.0, (bl + br) * 0.5, br - 10.0]:
 		draw_colored_polygon(PackedVector2Array([Vector2(cx3 - 10, by + 10), Vector2(cx3 + 10, by + 10), Vector2(cx3, by + 26)]), trim.darkened(0.15))
+
+
+## Sama barierka – rysowana na osobnej warstwie, przed doniczkami i ogrodnikiem.
+func _draw_rail(bl: float, br: float, by: float, trim: Color) -> void:
 	match String(b.get("balcony", "curls")):
 		"stone":
 			_balustrade(bl, br, by, trim)

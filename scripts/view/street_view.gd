@@ -11,6 +11,9 @@ const FLOOR_H := 110.0
 var city: Dictionary = {}
 var buildings: Array = []
 var _nodes: Array = []
+var _rail_nodes: Array = []
+## Barierki balkonów – osobna warstwa nad roślinami i ogrodnikiem (gra dodaje ją do świata).
+var rails := Node2D.new()
 var _pal: Dictionary = {}
 
 
@@ -96,6 +99,9 @@ func make_building(x: float, rng: RandomNumberGenerator) -> Dictionary:
 	var v := _spawn_view(b)
 	add_child(v)
 	_nodes.append(v)
+	var rv := _spawn_rails(b)
+	rails.add_child(rv)
+	_rail_nodes.append(rv)
 	return b
 
 
@@ -116,6 +122,23 @@ func _spawn_view(b: Dictionary) -> Node:
 	deep.size = Vector2(gr - gl, 400.0)
 	deep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	baked.add_child(deep)
+	return baked
+
+
+func _spawn_rails(b: Dictionary) -> Node:
+	if (b["balconies"] as Array).is_empty():
+		return Node2D.new()
+	var v := BuildingView.new()
+	v.b = b
+	v.pal = _pal
+	v.rails_only = true
+	var top := 0.0
+	for bal in b["balconies"]:
+		top = minf(top, float(bal["y"]))
+	var gl := float(b["x"]) - 30.0
+	var rect := Rect2(gl, top - 70.0, float(b["w"]) + 60.0, -top + 80.0)
+	var baked := Baked.new()
+	baked.setup(v, rect, BAKE_SCALE)
 	return baked
 
 
@@ -155,3 +178,4 @@ func drop_first() -> void:
 	buildings.pop_front()
 	var n: Node = _nodes.pop_front()
 	n.queue_free()
+	(_rail_nodes.pop_front() as Node).queue_free()

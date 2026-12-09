@@ -93,19 +93,15 @@ class WindowPerson extends Node2D:
 		_b.visible = false
 		var front := Node2D.new()
 		front.draw.connect(func():
-			front.draw_rect(Rect2(-26, 2, 52, 40), facade)
-			front.draw_rect(Rect2(-26, 16, 52, 4), facade.darkened(0.08))
+			# pod oknem z balkonem ściana kończy się na płycie balkonu (barierka jest na warstwie wyżej)
+			var hh := 12.0 if railing else 40.0
+			front.draw_rect(Rect2(-26, 2, 52, hh), facade)
+			if not railing:
+				front.draw_rect(Rect2(-26, 16, 52, 4), facade.darkened(0.08))
 			front.draw_rect(Rect2(-29, -3, 58, 7), trim.darkened(0.1))
-			front.draw_rect(Rect2(-29, -3, 58, 2), trim.lightened(0.15))
-			if railing:
-				var iron := Color("#3A3433")
-				front.draw_line(Vector2(-30, -22), Vector2(30, -22), iron, 3.0)
-				var x := -28.0
-				while x <= 28.0:
-					front.draw_line(Vector2(x, -22), Vector2(x, 6), iron, 2.0)
-					x += 8.0)
+			front.draw_rect(Rect2(-29, -3, 58, 2), trim.lightened(0.15)))
 		add_child(front)
-		_holder.position.y = 38.0
+		_holder.position.y = 12.0 if railing else 38.0
 		_holder.modulate.a = 0.0
 
 	## Wychylenie się z okna (+ dymek dla wkurzonego).
