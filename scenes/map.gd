@@ -265,8 +265,8 @@ func _update_walker() -> void:
 		_face = signf(d.x)
 	_walker.set_anim("walk" if d.length() > 0.05 else "idle")
 	var k := _scale()
-	_walker.position = _origin() + (_token + Vector2(0, -4)) * k
-	_walker.scale = Vector2(_face * 0.42 * k, 0.42 * k)
+	_walker.position = _origin() + (_token + Vector2(0, -18)) * k
+	_walker.scale = Vector2(_face * 0.5 * k, 0.5 * k)
 
 
 func _draw_title() -> void:
