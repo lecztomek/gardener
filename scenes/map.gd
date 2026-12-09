@@ -4,7 +4,6 @@ extends Control
 
 const JsonData = preload("res://scripts/core/json_data.gd")
 const DrawUtil = preload("res://scripts/view/draw_util.gd")
-const GardenerView = preload("res://scripts/view/gardener_view.gd")
 const GAME_SCENE := "res://scenes/game.tscn"
 const MENU_SCENE := "res://scenes/menu.tscn"
 const DESIGN := Vector2(1280, 720)
@@ -26,7 +25,7 @@ var _font: Font
 var _play_btn: Button
 var _back_btn: Button
 var _info: Label
-var _walker: Node2D  # mały ogrodnik chodzący po mapie
+var _moving := false  # sekator idzie po trasie
 var _prev_token := Vector2.ZERO
 var _face := 1.0
 var _map_tex: Texture2D = preload("res://assets/map/rome.jpg")
@@ -42,8 +41,6 @@ func _ready() -> void:
 		sel -= 1
 	_token = _pos(sel)
 	_prev_token = _token
-	_walker = GardenerView.new()
-	add_child(_walker)
 
 	_play_btn = _button("GRAJ", TERRA)
 	_place(_play_btn, Control.PRESET_TOP_RIGHT, -250, 168, -24, 240)
@@ -253,20 +250,46 @@ func _draw_node(i: int) -> void:
 		draw_circle(p, (40.0 + v * 40.0), Color(1, 0.9, 0.4, (1.0 - v) * 0.6))
 
 
+## Sekator „chodzi” po mapie: ostrza to nogi, które się rozchylają przy każdym kroku.
 func _draw_token() -> void:
-	draw_circle(_token + Vector2(0, -2), 12.0, Color(0, 0, 0, 0.18))
+	var walk := _t * 9.0
+	var open := 0.22 + (0.2 * absf(sin(walk)) if _moving else 0.06 * maxf(sin(_t * 2.5), 0.0))
+	var bob := absf(sin(walk)) * 5.0 if _moving else 0.0
+	var foot := _token + Vector2(0, -14 - bob)
+	draw_set_transform(_origin() + foot * _scale(), sin(walk) * 0.12 if _moving else 0.0, Vector2(_face, 1.0) * _scale())
+	DrawUtil.ellipse(self, Vector2(0, 2 + bob), Vector2(16, 4), Color(0, 0, 0, 0.2), 16)
+	var piv := Vector2(0, -30)
+	var steel := Color("#C9D1D9")
+	var dark := Color("#3A2418")
+	var red := Color("#D1495B")
+	for side in [-1.0, 1.0]:
+		var a := PI * 0.5 + side * open
+		var tip := piv + Vector2(cos(a), sin(a)) * 30.0
+		var back := piv - Vector2(cos(a), sin(a)) * 6.0
+		var n := Vector2(-sin(a), cos(a)) * 4.5
+		var blade := PackedVector2Array([back + n, back - n, tip])
+		draw_colored_polygon(PackedVector2Array([back + n * 1.5, back - n * 1.5, tip + Vector2(0, 2)]), dark)
+		draw_colored_polygon(blade, steel)
+		draw_line(back, tip, steel.lightened(0.4), 1.4)
+		# rączka (pętla) w górę, po przeciwnej stronie osi
+		var h_a := -PI * 0.5 - side * (open * 0.8 + 0.25)
+		var grip := piv + Vector2(cos(h_a), sin(h_a)) * 22.0
+		draw_line(piv, grip, dark, 9.0)
+		draw_line(piv, grip, red, 6.0)
+		draw_circle(grip, 7.5, dark)
+		draw_circle(grip, 5.5, red)
+		draw_circle(grip + Vector2(-1.5, -1.5), 2.0, red.lightened(0.35))
+	draw_circle(piv, 4.5, dark)
+	draw_circle(piv, 2.8, Color("#E9C46A"))
+	draw_set_transform(_origin(), 0.0, Vector2.ONE * _scale())
 
 
-## Ogrodnik na mapie: ta sama postać co w grze, idzie między dzielnicami.
 func _update_walker() -> void:
 	var d := _token - _prev_token
 	_prev_token = _token
 	if absf(d.x) > 0.05:
 		_face = signf(d.x)
-	_walker.set_anim("walk" if d.length() > 0.05 else "idle")
-	var k := _scale()
-	_walker.position = _origin() + (_token + Vector2(0, -18)) * k
-	_walker.scale = Vector2(_face * 0.5 * k, 0.5 * k)
+	_moving = d.length() > 0.05
 
 
 func _draw_title() -> void:
