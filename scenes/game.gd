@@ -588,7 +588,7 @@ func _finish() -> void:
 	_can_restart = true
 
 
-## Wygrana: sąsiedzi wychodzą na balkony i klaszczą, sypią się płatki, kamera odjeżdża, monety lecą do licznika.
+## Wygrana: sąsiedzi machają z okien, sypią się płatki, kamera odjeżdża, monety lecą do licznika.
 func _celebrate() -> void:
 	var sc := camera.get_screen_center_position()
 	var p := Finale.petals(sc + Vector2(0, -460), 1500.0)
@@ -599,51 +599,27 @@ func _celebrate() -> void:
 	tw.tween_property(camera, "zoom", Vector2(0.98, 0.98), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	var sunset := atmosphere.tint.color.lerp(Color(1.0, 0.86, 0.78), 0.5)
 	tw.tween_property(atmosphere.tint, "color", sunset, 2.4)
-	var spots := _balcony_spots(4)
+	var spots := _window_spots(3)
 	var nrng := RandomNumberGenerator.new()
 	nrng.randomize()
 	for i in spots.size():
-		var n := Finale.Neighbor.new()
-		n.setup(nrng, false)
-		n.position = spots[i]
-		n.scale = Vector2(1.0, 0.0)
-		plant_layer.add_child(n)
-		var nt := n.create_tween()
-		nt.tween_interval(0.25 + i * 0.3)
-		nt.tween_callback(_sfx.bind("bloom", 0.1))
-		nt.tween_property(n, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var n := _spawn_window_person(spots[i], nrng, false)
+		var nt := n.pop(0.25 + i * 0.35, "")
+		nt.parallel().tween_callback(_sfx.bind("bloom", 0.1))
 	_coins_fly()
 	await get_tree().create_timer(2.6).timeout
 	p.emitting = false
 
 
-## Przegrana: wkurzony sąsiad krzyczy z balkonu, a doniczka spada na bruk.
+## Przegrana: wkurzony sąsiad wychyla się z okna i krzyczy, a doniczka spada na bruk.
 func _scold() -> void:
-	var spots := _balcony_spots(1)
+	var spots := _window_spots(1)
 	if not spots.is_empty():
 		var nrng := RandomNumberGenerator.new()
 		nrng.randomize()
-		var n := Finale.Neighbor.new()
-		n.setup(nrng, true)
-		n.position = spots[0]
-		n.scale = Vector2(1.0, 0.0)
-		plant_layer.add_child(n)
-		var bubble := Label.new()
-		bubble.text = "Mamma mia!"
-		bubble.add_theme_font_size_override("font_size", 24)
-		bubble.add_theme_color_override("font_color", Color("#3B2A1A"))
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(1, 1, 1, 0.95)
-		sb.set_corner_radius_all(14)
-		sb.set_content_margin_all(8)
-		bubble.add_theme_stylebox_override("normal", sb)
-		bubble.position = Vector2(-70, -160)
-		bubble.modulate.a = 0.0
-		n.add_child(bubble)
-		var nt := n.create_tween()
-		nt.tween_property(n, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var n := _spawn_window_person(spots[0], nrng, true)
+		var nt := n.pop(0.1, "Mamma mia!")
 		nt.tween_callback(_sfx.bind("error", 0.0))
-		nt.tween_property(bubble, "modulate:a", 1.0, 0.15)
 	# doniczka z balkonu leci w dół
 	if idx < views.size() and String(floor_of[idx]) != "street":
 		var v: Node2D = views[idx]
@@ -660,27 +636,50 @@ func _scold() -> void:
 	await get_tree().create_timer(2.6).timeout
 
 
-## Miejsca na balkonach (obok doniczek) w pobliżu ogrodnika – tam pojawiają się sąsiedzi.
-func _balcony_spots(n: int) -> Array:
+## Okna kamienic w kadrze – sąsiedzi wychylają się z nich. Najpierw okna bez balustrady przed nimi.
+func _window_spots(n: int) -> Array:
+	var c := gardener.position + CAM_OFFSET + _cam_extra
+	var cand: Array = []
+	for b in street.buildings:
+		var x: float = b["x"]
+		var w: float = b["w"]
+		var h: float = b["h"]
+		var cols := maxi(1, int((w - 40.0) / 90.0))
+		var step := w / float(cols)
+		var fy := -110.0
+		while -fy < h - 40.0:
+			var rail := false
+			for bal in b["balconies"]:
+				if absf(float(bal["y"]) - fy) < 1.0:
+					rail = true
+			for i in cols:
+				var p := Vector2(x + step * (i + 0.5), fy - 16.0)
+				if absf(p.x - c.x) < 470.0 and p.y > c.y - 230.0 and p.y < c.y + 230.0 and p.distance_to(gardener.position) > 70.0:
+					cand.append({"p": p, "rail": rail, "facade": b["facade"], "score": absf(p.x - c.x) + (400.0 if rail else 0.0)})
+			fy -= 110.0
+	cand.sort_custom(func(a, b2): return float(a["score"]) < float(b2["score"]))
 	var out: Array = []
-	var gx := gardener.position.x
-	var order := range(views.size())
-	order.sort_custom(func(a, b): return absf(views[a].position.x - gx) < absf(views[b].position.x - gx))
-	for i in order:
+	for cd in cand:
 		if out.size() >= n:
 			break
-		if String(floor_of[i]) == "street" or i == idx:
-			continue
-		var pos: Vector2 = views[i].position + Vector2(38, 0)
-		if absf(pos.x - gx) > 560.0:
-			continue
-		var far := true
+		var ok := true
 		for o in out:
-			if o.distance_to(pos) < 120.0:
-				far = false
-		if far:
-			out.append(pos)
+			if (o["p"] as Vector2).distance_to(cd["p"]) < 160.0:
+				ok = false
+		if ok:
+			out.append(cd)
 	return out
+
+
+func _spawn_window_person(spot: Dictionary, nrng: RandomNumberGenerator, angry: bool) -> Finale.WindowPerson:
+	var n := Finale.WindowPerson.new()
+	n.facade = spot["facade"]
+	n.trim = DrawUtil.color_of((city.get("palette", {}) as Dictionary).get("trim"), Color("#F3E3C6"))
+	n.railing = spot["rail"]
+	n.setup(nrng, angry)
+	n.position = spot["p"]
+	plant_layer.add_child(n)
+	return n
 
 
 func _coins_fly() -> void:
